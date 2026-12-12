@@ -1,16 +1,17 @@
+import Link from "next/link";
 import type { Metadata } from "next";
-import { getContentFromDb } from "@/lib/content/server";
-import { JsonLd, breadcrumbJsonLd, SITE_URL } from "@/lib/seo";
+import { getContent } from "@/lib/content";
+import { JsonLd, breadcrumbJsonLd, personJsonLd, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "About Ishan Savaliya — Full-Stack Developer in Surat, India",
+  title: "About Ishan Savaliya — Software Development Engineer in Surat, India",
   description:
-    "Ishan Savaliya is a full-stack developer (React, Next.js, Spring Boot, Java) based in Surat, Gujarat, India. Available for full-time roles and freelance projects worldwide.",
+    "Ishan Savaliya is a software development engineer at EMGAGE and an IT graduate of A. D. Patel Institute of Technology.",
   alternates: { canonical: "/about" },
 };
 
-export default async function AboutPage() {
-  const c = await getContentFromDb();
+export default function AboutPage() {
+  const c = getContent();
   return (
     <article className="mx-auto max-w-3xl">
       <JsonLd
@@ -19,6 +20,12 @@ export default async function AboutPage() {
           { name: "About", url: "/about" },
         ])}
       />
+      <JsonLd data={{
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        url: `${SITE_URL}/about`,
+        mainEntity: personJsonLd(),
+      }} />
       <h1 className="text-3xl font-bold tracking-tight">
         About {c.profile.name}
       </h1>
@@ -35,6 +42,15 @@ export default async function AboutPage() {
           </p>
         ))}
       </div>
+
+      <h2 className="mt-10 text-xl font-semibold">Education</h2>
+      <p className="mt-3">{c.education[0].degree} · {c.education[0].institution}</p>
+      <p className="mt-1 text-os-muted">{c.education[0].start}–{c.education[0].end} · {c.education[0].grade}</p>
+      <nav aria-label="Explore more" className="mt-6 flex flex-wrap gap-6 text-accent underline underline-offset-4">
+        <Link href="/experience">Work experience</Link>
+        <Link href="/projects">Projects</Link>
+        <Link href="/blog">Latest articles</Link>
+      </nav>
 
       <h2 className="mt-10 text-xl font-semibold">Find me online</h2>
       <ul className="mt-3 space-y-1.5">

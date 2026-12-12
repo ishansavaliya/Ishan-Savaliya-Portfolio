@@ -11,6 +11,7 @@ import type {
   Testimonial,
   Achievement,
 } from "@/types/content";
+import { createPublicClient } from "./public";
 import { SEED } from "./seed";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -161,7 +162,7 @@ export async function getContentFromDb(): Promise<PortfolioContent> {
 
 /** Latest active announcement message, or null. Used by the site hero banner. */
 export async function getActiveAnnouncement(): Promise<string | null> {
-  const supabase = await createServerSupabase();
+  const supabase = createPublicClient();
   if (!supabase) return null;
   try {
     const { data } = await supabase

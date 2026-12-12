@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { Sparkles, X } from "lucide-react";
-import { AIAssistant } from "@/components/apps/ai/AIAssistant";
+import dynamic from "next/dynamic";
+
+const AIAssistant = dynamic(
+  () => import("@/components/apps/ai/AIAssistant").then((m) => m.AIAssistant),
+  { ssr: false, loading: () => <p className="p-5 text-sm" role="status">Opening chat…</p> }
+);
 
 /**
  * Floating "Ishan AI" chat widget for the static landing page. Reuses the same
@@ -24,8 +29,9 @@ export function LandingChat() {
       {/* launcher */}
       <button
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         aria-label={open ? "Close Ishan AI" : "Ask Ishan AI"}
-        className="fixed bottom-5 right-5 z-[120] flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-accent to-accent-pink text-white shadow-[0_10px_30px_-8px_var(--accent)] transition hover:scale-105 active:scale-95"
+        className="fixed bottom-5 right-5 z-[120] flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-white shadow-lg ring-2 ring-[var(--os-bg)]"
       >
         {open ? <X size={22} /> : <Sparkles size={22} />}
       </button>

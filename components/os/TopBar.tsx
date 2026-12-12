@@ -3,15 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Wifi, Search, BatteryMedium, Sliders, Monitor } from "lucide-react";
+import { useSettingsStore } from "@/lib/store/useSettingsStore";
+import styles from "./Os.module.css";
+import { Search, Sliders, Monitor, Moon, Sun, Settings, Activity } from "lucide-react";
 import { useWindowStore } from "@/lib/store/useWindowStore";
 import { getApp } from "@/lib/apps/registry";
 import { cn } from "@/lib/utils";
 
 function useClock() {
-  const [now, setNow] = useState<Date | null>(null);
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 10_000);
     return () => clearInterval(t);
   }, []);
@@ -28,6 +29,7 @@ interface MenuItem {
 
 export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
   const now = useClock();
+  const { theme, toggleTheme, reducedMotion, setReducedMotion } = useSettingsStore();
   const windows = useWindowStore((s) => s.windows);
   const { openApp, closeWindow, minimizeWindow, toggleMaximize } =
     useWindowStore();
@@ -46,8 +48,15 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
       if (barRef.current && !barRef.current.contains(e.target as Node))
         setOpenMenu(null);
     };
-    window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenMenu(null);
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", dismiss);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", dismiss);
+    };
   }, []);
 
   const menus: Record<string, MenuItem[]> = {
@@ -65,56 +74,49 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
       {
         label: "Exit to Classic Portfolio",
         onClick: () => {
-          window.location.href = "/";
+          window.location.assign("/");
         },
       },
     ],
     app: [
-      { label: `About ${activeTitle}`, disabled: !active },
+      { label: "Open Finder", onClick: () => openApp("finder") },
       { label: "", separator: true },
       {
         label: "Hide",
-        shortcut: "⌘H",
         disabled: !active,
         onClick: () => active && minimizeWindow(active.id),
       },
       {
-        label: "Enter Full Screen",
-        shortcut: "⌃⌘F",
+        label: active?.maximized ? "Restore Window" : "Maximize Window",
         disabled: !active,
         onClick: () => active && toggleMaximize(active.id),
       },
       { label: "", separator: true },
       {
         label: `Close ${activeTitle}`,
-        shortcut: "⌘W",
         disabled: !active,
         onClick: () => active && closeWindow(active.id),
       },
     ],
     File: [
-      { label: "New Window", shortcut: "⌘N", onClick: () => openApp("finder") },
+      { label: "Open Finder", onClick: () => openApp("finder") },
       { label: "Open Terminal", onClick: () => openApp("terminal") },
       { label: "", separator: true },
       {
         label: "Close Window",
-        shortcut: "⌘W",
         disabled: !active,
         onClick: () => active && closeWindow(active.id),
       },
     ],
-    Edit: [
-      { label: "Undo", shortcut: "⌘Z", disabled: true },
-      { label: "Redo", shortcut: "⇧⌘Z", disabled: true },
-      { label: "", separator: true },
-      { label: "Cut", shortcut: "⌘X", disabled: true },
-      { label: "Copy", shortcut: "⌘C", disabled: true },
-      { label: "Paste", shortcut: "⌘V", disabled: true },
+    Apps: [
+      { label: "All apps", onClick: () => openApp("launchpad") },
+      { label: "Resume", onClick: () => openApp("resume") },
+      { label: "Notes", onClick: () => openApp("notes") },
+      { label: "Browser", onClick: () => openApp("browser") },
     ],
     View: [
       {
-        label: active?.maximized ? "Exit Full Screen" : "Enter Full Screen",
-        shortcut: "⌃⌘F",
+        label: active?.maximized ? "Restore Window" : "Maximize Window",
         disabled: !active,
         onClick: () => active && toggleMaximize(active.id),
       },
@@ -124,7 +126,6 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
     Window: [
       {
         label: "Minimize",
-        shortcut: "⌘M",
         disabled: !active,
         onClick: () => active && minimizeWindow(active.id),
       },
@@ -133,6 +134,10 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
         disabled: !active,
         onClick: () => active && toggleMaximize(active.id),
       },
+      ...windows.map(win => ({
+        label: win.minimized ? `Restore ${win.title}` : win.title,
+        onClick: () => openApp(win.appId),
+      })),
     ],
     Help: [{ label: "Ask Ishan AI", onClick: () => openApp("ai-assistant") }],
   };
@@ -148,7 +153,7 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
     ? now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
     : "";
 
-  function MenuButton({
+  function renderMenu({
     id,
     label,
     bold,
@@ -163,11 +168,12 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
     return (
       <div className="relative">
         <button
-          onMouseDown={(e) => {
+          onClick={(e) => {
             e.stopPropagation();
             setOpenMenu(open ? null : id);
           }}
-          onMouseEnter={() => openMenu && setOpenMenu(id)}
+          aria-expanded={open}
+          onMouseEnter={() => openMenu && openMenu !== "controls" && setOpenMenu(id)}
           className={cn(
             "flex h-8 items-center rounded px-2.5 text-[14px] leading-none transition-colors",
             open ? "bg-white/15" : "hover:bg-white/10",
@@ -190,21 +196,21 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
           )}
         </button>
         {open && (
-          <div className="glass-strong absolute left-0 top-9 z-[9100] min-w-56 rounded-lg py-1 text-[13px] shadow-2xl">
+          <div className={styles.menu}>
             {menus[id]?.map((item, i) =>
               item.separator ? (
-                <div key={i} className="my-1 h-px bg-white/10" />
+                <div key={i} className="my-1 h-px bg-glass-border" />
               ) : (
                 <button
                   key={i}
                   disabled={item.disabled}
-                  onMouseDown={(e) => {
+                  onClick={(e) => {
                     e.stopPropagation();
                     item.onClick?.();
                     setOpenMenu(null);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between gap-8 px-3 py-1.5 text-left",
+                    "flex w-full items-center justify-between gap-6 rounded-lg px-3 py-1.5 text-left",
                     item.disabled
                       ? "text-os-muted/50"
                       : "hover:bg-accent hover:text-white"
@@ -226,19 +232,16 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
   return (
     <div
       ref={barRef}
-      className="liquid-glass fixed inset-x-0 top-0 z-[9000] flex h-8 items-center justify-between px-2 text-[14px] font-medium text-os-fg"
-      style={{ borderRadius: 0, borderWidth: "0 0 0.5px 0" }}
+      className={styles.bar}
     >
       <div className="flex items-center gap-0.5">
-        <MenuButton id="logo" isLogo />
-        <MenuButton id="app" label={activeTitle} bold />
-        <MenuButton id="File" label="File" />
-        <MenuButton id="Edit" label="Edit" />
-        <span className="hidden md:contents">
-          <MenuButton id="View" label="View" />
-          <MenuButton id="Window" label="Window" />
-          <MenuButton id="Help" label="Help" />
-        </span>
+        {renderMenu({ id: "logo", isLogo: true })}
+        {renderMenu({ id: "app", label: activeTitle, bold: true })}
+        {["File", "Apps", "View", "Window", "Help"].map(id => (
+          <div key={id} className={id === "Help" ? "hidden lg:block" : undefined}>
+            {renderMenu({ id, label: id })}
+          </div>
+        ))}
       </div>
 
       <div className="flex items-center gap-3.5 pr-1.5">
@@ -250,17 +253,35 @@ export function TopBar({ onSpotlight }: { onSpotlight: () => void }) {
           <Monitor size={13} />
           <span className="hidden sm:inline">Classic</span>
         </Link>
-        <BatteryMedium size={18} />
-        <Wifi size={15} />
         <button
           aria-label="Spotlight search"
-          onClick={onSpotlight}
+          onClick={() => { setOpenMenu(null); onSpotlight(); }}
           className="transition-opacity hover:opacity-70"
         >
           <Search size={14} />
         </button>
-        <Sliders size={14} />
-        <span className="tabular-nums">{date}</span>
+        <button
+          aria-label="Control Center"
+          aria-expanded={openMenu === "controls"}
+          onClick={() => setOpenMenu(openMenu === "controls" ? null : "controls")}
+        >
+          <Sliders size={16} />
+        </button>
+        {openMenu === "controls" && (
+          <div className={styles.controls}>
+            <strong>Control Center</strong>
+            <button aria-pressed={theme === "dark"} onClick={toggleTheme}>
+              {theme === "dark" ? <Moon /> : <Sun />} Dark mode
+            </button>
+            <button aria-pressed={reducedMotion} onClick={() => setReducedMotion(!reducedMotion)}>
+              <Activity /> Reduce motion
+            </button>
+            <button onClick={() => { openApp("settings"); setOpenMenu(null); }}>
+              <Settings /> System Settings
+            </button>
+          </div>
+        )}
+        <span className="hidden tabular-nums lg:inline">{date}</span>
         <span className="tabular-nums">{time}</span>
       </div>
     </div>

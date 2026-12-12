@@ -1,16 +1,23 @@
 import type { Metadata } from "next";
+import { TechList } from "@/components/shared/PortfolioIcons";
+import { SEED } from "@/lib/content";
 import { getContentFromDb } from "@/lib/content/server";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Experience — Ishan Savaliya | Full-Stack Developer",
+  title: "Experience — Ishan Savaliya | Software Development Engineer",
   description:
-    "Ishan Savaliya's work experience: Full-Stack Developer Intern at EMGAGE (React, Spring Boot, AWS, CI/CD), MERN Stack Intern at Brainybeam, and more.",
+    "Ishan Savaliya’s work as a Software Development Engineer at EMGAGE and earlier internships at EMGAGE, Brainybeam and Greendotslab.",
   alternates: { canonical: "/experience" },
 };
 
 export default async function ExperiencePage() {
-  const c = await getContentFromDb();
+  const db = await getContentFromDb();
+  const localIds = new Set(SEED.experience.map((e) => e.id));
+  const experience = [
+    ...SEED.experience,
+    ...db.experience.filter((e) => !localIds.has(e.id)),
+  ];
   return (
     <article className="mx-auto max-w-3xl">
       <JsonLd
@@ -25,14 +32,14 @@ export default async function ExperiencePage() {
         MERN stack.
       </p>
       <div className="mt-8 space-y-8">
-        {c.experience.map((e) => (
+        {experience.map((e) => (
           <section key={e.id}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-xl font-semibold">
                 {e.role} · {e.company}
               </h2>
               <span className="text-sm text-os-muted">
-                {e.start} – {e.end}
+                {e.start === e.end ? e.start : `${e.start} – ${e.end}`}
               </span>
             </div>
             <p className="text-sm text-os-muted">{e.location}</p>
@@ -44,9 +51,7 @@ export default async function ExperiencePage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-sm text-os-muted">
-              Stack: {e.stack.join(", ")}
-            </p>
+            <div className="mt-4 text-os-muted"><TechList names={e.stack} /></div>
           </section>
         ))}
       </div>

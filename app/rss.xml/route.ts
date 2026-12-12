@@ -1,7 +1,7 @@
 import { SITE_URL } from "@/lib/seo";
 import { getAllPosts } from "@/lib/content/blog";
 
-export const revalidate = 3600;
+export const revalidate = 60;
 
 export async function GET() {
   const posts = await getAllPosts();
@@ -9,8 +9,8 @@ export async function GET() {
     .map(
       (p) => `    <item>
       <title>${escapeXml(p.title)}</title>
-      <link>${SITE_URL}/blog/${p.slug}</link>
-      <guid>${SITE_URL}/blog/${p.slug}</guid>
+      <link>${escapeXml(SITE_URL)}/blog/${escapeXml(encodeURIComponent(p.slug))}</link>
+      <guid>${escapeXml(SITE_URL)}/blog/${escapeXml(encodeURIComponent(p.slug))}</guid>
       <pubDate>${new Date(p.publishedAt).toUTCString()}</pubDate>
       <description>${escapeXml(p.excerpt)}</description>
       ${p.tags.map((t) => `<category>${escapeXml(t)}</category>`).join("")}
@@ -22,7 +22,7 @@ export async function GET() {
 <rss version="2.0">
   <channel>
     <title>Ishan Savaliya — Blog</title>
-    <link>${SITE_URL}/blog</link>
+    <link>${escapeXml(SITE_URL)}/blog</link>
     <description>Articles on AI, agents, MCP, Next.js and full-stack engineering.</description>
     <language>en</language>
 ${items}
@@ -30,7 +30,10 @@ ${items}
 </rss>`;
 
   return new Response(xml, {
-    headers: { "Content-Type": "application/xml" },
+    headers: {
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control": "public, max-age=60, s-maxage=60",
+    },
   });
 }
 

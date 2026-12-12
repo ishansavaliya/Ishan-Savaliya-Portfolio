@@ -1,3 +1,4 @@
+import styles from "../Admin.module.css";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { toggleTestimonial } from "../actions";
 
@@ -18,7 +19,7 @@ export default async function TestimonialsPage() {
   const items = (data ?? []) as T[];
 
   return (
-    <div>
+    <div className={styles.collection}>
       <h1 className="text-2xl font-semibold">Testimonials</h1>
       <p className="mt-1 text-os-muted">
         Approve which testimonials appear publicly.
@@ -41,7 +42,7 @@ export default async function TestimonialsPage() {
                       : "bg-white/10 text-os-muted"
                   }`}
                 >
-                  {t.approved ? "Approved (click to hide)" : "Hidden (click to approve)"}
+                  {t.approved ? "Hide testimonial" : "Approve testimonial"}
                 </button>
               </form>
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./Os.module.css";
 import { useRef } from "react";
 import {
   motion,
@@ -17,7 +18,7 @@ const BASE = 50;
 const MAX = 80;
 const DISTANCE = 130; // px of influence on each side
 
-export function Dock() {
+export function Dock({ reduced }: { reduced: boolean }) {
   const apps = dockApps();
   const openApp = useWindowStore((s) => s.openApp);
   const windows = useWindowStore((s) => s.windows);
@@ -28,9 +29,9 @@ export function Dock() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-2.5 z-[8000] flex justify-center">
       <div
-        onMouseMove={(e) => mouseX.set(e.clientX)}
+        onMouseMove={reduced ? undefined : e => mouseX.set(e.clientX)}
         onMouseLeave={() => mouseX.set(Infinity)}
-        className="liquid-glass pointer-events-auto flex h-[68px] items-end gap-2.5 rounded-[26px] px-3 pb-2.5"
+        className={styles.dock} role="group" aria-label="Dock"
       >
         {apps.map((app) => (
           <DockItem
@@ -38,6 +39,7 @@ export function Dock() {
             appId={app.id}
             label={app.title}
             running={running.has(app.id)}
+            reduced={reduced}
             mouseX={mouseX}
             onClick={() => openApp(app.id)}
             divider={app.id === "launchpad"}
@@ -54,6 +56,7 @@ function DockItem({
   running,
   mouseX,
   onClick,
+  reduced,
   divider,
 }: {
   appId: AppId;
@@ -61,6 +64,7 @@ function DockItem({
   running: boolean;
   mouseX: MotionValue<number>;
   onClick: () => void;
+  reduced: boolean;
   divider?: boolean;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -89,19 +93,17 @@ function DockItem({
     <div className="flex items-end">
       <motion.button
         ref={ref}
-        style={{ width: size, height: size }}
+        style={{ width: reduced ? BASE : size, height: reduced ? BASE : size }}
         onClick={onClick}
         className="group relative flex flex-col items-center"
-        aria-label={label}
+        aria-label={running ? label + ", running" : label}
       >
-        <span className="pointer-events-none absolute -top-11 hidden whitespace-nowrap rounded-lg bg-[var(--glass-bg-strong)] px-2.5 py-1 text-[13px] font-medium text-os-fg backdrop-blur group-hover:block">
+        <span className="pointer-events-none absolute -top-11 hidden whitespace-nowrap rounded-lg bg-[var(--glass-bg-strong)] px-2.5 py-1 text-[13px] font-medium text-os-fg backdrop-blur group-hover:block group-focus-visible:block">
           {label}
         </span>
         <AppGlyph appId={appId} size="full" />
+        {running && <span className={styles.running} />}
       </motion.button>
-      {running && (
-        <span className="absolute -bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-os-fg/80" />
-      )}
       {divider && (
         <span className="mx-1 mb-2 h-11 w-px self-center bg-white/15" />
       )}

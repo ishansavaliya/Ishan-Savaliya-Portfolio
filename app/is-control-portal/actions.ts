@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { validatePost } from "./blogs/validation";
 
 export async function signOut() {
   const supabase = await createServerSupabase();
@@ -73,9 +73,21 @@ function readingTime(body: string) {
   return Math.max(1, Math.round(body.split(/\s+/).length / 200));
 }
 
+function refreshPosts() {
+  revalidatePath("/is-control-portal");
+  revalidatePath("/is-control-portal/blogs");
+  revalidatePath("/");
+  revalidatePath("/blog");
+  revalidatePath("/blog/[slug]", "page");
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/rss.xml");
+}
+
 export async function saveBlog(formData: FormData) {
+  const issue = validatePost(formData);
+  if (issue) return { error: issue };
   const supabase = await createServerSupabase();
-  if (!supabase) return;
+  if (!supabase) return { error: "Could not connect to the blog. Please try again." };
 
   const id = String(formData.get("id") || "").trim();
   const title = String(formData.get("title") || "").trim();
@@ -93,7 +105,6 @@ export async function saveBlog(formData: FormData) {
   const dateInput = String(formData.get("publishedAt") || "").trim();
   const rtInput = parseInt(String(formData.get("readingTime") || ""), 10);
   const likesInput = parseInt(String(formData.get("likes") || ""), 10);
-  if (!title || !body) return;
 
   const publishedAt = dateInput
     ? new Date(dateInput).toISOString()
@@ -116,45 +127,21 @@ export async function saveBlog(formData: FormData) {
   };
   // Only overwrite cover when a value is provided (keeps existing on edit).
   if (coverImage) row.cover_image = coverImage;
+  else if (formData.get("removeCover") === "yes") row.cover_image = null;
   // Only set likes when an explicit non-negative number was entered.
   if (Number.isFinite(likesInput) && likesInput >= 0) row.likes = likesInput;
 
-  if (id) {
-    await supabase.from("blogs").update(row).eq("id", id);
-  } else {
-    await supabase.from("blogs").insert(row);
+  const write = id
+    ? supabase.from("blogs").update(row).eq("id", id)
+    : supabase.from("blogs").insert(row);
+  const { error } = await write.select("id").single();
+  if (error) {
+    return { error: error.code === "23505"
+      ? "This slug is already in use. Choose a different one."
+      : "Could not save this post. Check your connection and try again." };
   }
-
-  revalidatePath("/is-control-portal/blogs");
-  revalidatePath("/blog");
-  revalidatePath(`/blog/${slug}`);
+  refreshPosts();
   redirect("/is-control-portal/blogs");
-}
-
-/**
- * Upload a cover image to the public "blog-images" bucket; returns its public
- * URL. Used by the admin blog form (client calls this server action).
- */
-export async function uploadBlogImage(formData: FormData): Promise<{ url?: string; error?: string }> {
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "No file" };
-  if (!file.type.startsWith("image/")) return { error: "Not an image" };
-  if (file.size > 5 * 1024 * 1024) return { error: "Image must be under 5 MB" };
-
-  const admin = createAdminClient();
-  if (!admin) return { error: "Storage not configured" };
-
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const path = `covers/${slugify(file.name.replace(/\.[^.]+$/, ""))}-${Date.now().toString(36)}.${ext}`;
-  const bytes = new Uint8Array(await file.arrayBuffer());
-
-  const { error } = await admin.storage
-    .from("blog-images")
-    .upload(path, bytes, { contentType: file.type, upsert: false });
-  if (error) return { error: error.message };
-
-  const { data } = admin.storage.from("blog-images").getPublicUrl(path);
-  return { url: data.publicUrl };
 }
 
 export async function deleteComment(id: string) {
@@ -178,8 +165,7 @@ export async function deleteBlog(id: string) {
   const supabase = await createServerSupabase();
   if (!supabase) return;
   await supabase.from("blogs").delete().eq("id", id);
-  revalidatePath("/is-control-portal/blogs");
-  revalidatePath("/blog");
+  refreshPosts();
 }
 
 export async function togglePublish(id: string, published: boolean) {
@@ -192,6 +178,5 @@ export async function togglePublish(id: string, published: boolean) {
       published_at: published ? new Date().toISOString() : null,
     })
     .eq("id", id);
-  revalidatePath("/is-control-portal/blogs");
-  revalidatePath("/blog");
+  refreshPosts();
 }

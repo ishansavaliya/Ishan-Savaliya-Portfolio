@@ -46,33 +46,39 @@ export function ContactForm() {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-glass-border p-8 text-center">
         <CheckCircle2 size={48} className="text-accent-green" />
-        <p className="font-medium">Message sent!</p>
+        <p role="status" className="font-medium">Message sent!</p>
         <p className="text-sm text-os-muted">I&apos;ll get back to you soon.</p>
       </div>
     );
   }
 
   const field =
-    "w-full rounded-xl border border-glass-border bg-[var(--os-bg)] px-3.5 py-2.5 text-sm outline-none transition focus:border-accent placeholder:text-os-muted";
+    "w-full rounded-xl border border-glass-border bg-[var(--os-bg)] px-3.5 py-2.5 text-base outline-none transition focus:border-accent placeholder:text-os-muted";
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-3">
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
       <input type="text" name="company" className="hidden" tabIndex={-1} />
       <div>
-        <input name="name" placeholder="Your name" className={field} />
-        {errors.name && <p className="mt-1 text-xs text-accent-red">{errors.name}</p>}
+        <label className="mb-1.5 block text-sm font-medium" htmlFor="contact-name">Name</label>
+        <input name="name" id="contact-name" autoComplete="name" required aria-invalid={!!errors.name} placeholder="Your name" className={field} />
+        {errors.name && <p role="alert" className="mt-1 text-sm text-accent-red">{errors.name}</p>}
       </div>
       <div>
-        <input name="email" type="email" placeholder="you@email.com" className={field} />
-        {errors.email && <p className="mt-1 text-xs text-accent-red">{errors.email}</p>}
+        <label className="mb-1.5 block text-sm font-medium" htmlFor="contact-email">Email</label>
+        <input name="email" id="contact-email" autoComplete="email" required aria-invalid={!!errors.email} type="email" placeholder="you@email.com" className={field} />
+        {errors.email && <p role="alert" className="mt-1 text-sm text-accent-red">{errors.email}</p>}
       </div>
-      <input name="subject" placeholder="Subject (optional)" className={field} />
       <div>
-        <textarea name="body" rows={4} placeholder="Your message…" className={`${field} resize-none`} />
-        {errors.body && <p className="mt-1 text-xs text-accent-red">{errors.body}</p>}
+        <label className="mb-1.5 block text-sm font-medium" htmlFor="contact-subject">Subject (optional)</label>
+        <input name="subject" id="contact-subject" className={field} />
+      </div>
+      <div>
+        <label className="mb-1.5 block text-sm font-medium" htmlFor="contact-body">Message</label>
+        <textarea name="body" id="contact-body" required aria-invalid={!!errors.body} rows={4} placeholder="Your message…" className={`${field} resize-none`} />
+        {errors.body && <p role="alert" className="mt-1 text-sm text-accent-red">{errors.body}</p>}
       </div>
       {status === "error" && (
-        <p className="rounded-lg bg-accent-red/15 px-3 py-2 text-sm text-accent-red">{err}</p>
+        <p role="alert" className="rounded-lg bg-accent-red/15 px-3 py-2 text-sm text-accent-red">{err}</p>
       )}
       <button
         type="submit"

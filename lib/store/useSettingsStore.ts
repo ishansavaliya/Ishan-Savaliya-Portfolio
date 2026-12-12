@@ -14,6 +14,31 @@ export interface Wallpaper {
 
 export const WALLPAPERS: Wallpaper[] = [
   {
+    id: "blue-hour",
+    name: "Blue Hour",
+    value: 'url("/blue-hour.svg") center / cover #0b254a',
+  },
+  {
+    id: "coral-coast",
+    name: "Coral Coast",
+    value: 'url("/coral-coast.svg") center / cover #31254f',
+  },
+  {
+    id: "moonlit-pines",
+    name: "Moonlit Pines",
+    value: 'url("/moonlit-pines.svg") center / cover #0c2347',
+  },
+  {
+    id: "alpine-glow",
+    name: "Alpine Glow",
+    value: 'url("/alpine-glow.svg") center / cover #2b3868',
+  },
+  {
+    id: "northern-lights",
+    name: "Northern Lights",
+    value: 'url("/northern-lights.svg") center / cover #06283a',
+  },
+  {
     id: "sonoma-dusk",
     name: "Sonoma Dusk",
     value:
@@ -62,7 +87,7 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
       theme: "dark",
-      wallpaperId: "sonoma-dusk",
+      wallpaperId: "blue-hour",
       customWallpaper: null,
       reducedMotion: false,
       setTheme: (theme) => set({ theme }),

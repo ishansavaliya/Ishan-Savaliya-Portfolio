@@ -64,10 +64,10 @@ export function Contact() {
   }
 
   const field =
-    "w-full rounded-lg bg-white/6 px-3 py-2.5 text-[15px] text-os-fg outline-none ring-1 ring-white/10 transition focus:ring-2 focus:ring-accent placeholder:text-os-muted";
+    "w-full rounded-xl bg-white/5 px-3 py-2.5 text-[15px] text-os-fg outline-none ring-1 ring-white/10 transition focus:ring-2 focus:ring-accent placeholder:text-os-muted";
 
   return (
-    <div className="os-scroll selectable h-full overflow-y-auto p-6">
+    <div className="os-scroll selectable mx-auto h-full max-w-2xl overflow-y-auto p-6">
       <div className="mb-5">
         <h1 className="text-2xl font-semibold tracking-tight">Get in touch</h1>
         <p className="text-sm text-os-muted">
@@ -84,16 +84,16 @@ export function Contact() {
           className="hidden"
           {...register("company")}
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 @min-[510px]:grid-cols-2">
           <div>
-            <input placeholder="Your name" className={field} {...register("name")} />
+            <input aria-label="Your name" placeholder="Your name" className={field} {...register("name")} />
             {errors.name && (
               <p className="mt-1 text-xs text-accent-red">{errors.name.message}</p>
             )}
           </div>
           <div>
             <input
-              placeholder="you@email.com"
+              aria-label="Your email" placeholder="you@email.com"
               className={field}
               {...register("email")}
             />
@@ -103,11 +103,11 @@ export function Contact() {
           </div>
         </div>
         <div>
-          <input placeholder="Subject (optional)" className={field} {...register("subject")} />
+          <input aria-label="Subject" placeholder="Subject (optional)" className={field} {...register("subject")} />
         </div>
         <div>
           <textarea
-            placeholder="Your message…"
+            aria-label="Your message" placeholder="Your message…"
             rows={6}
             className={`${field} resize-none`}
             {...register("body")}
@@ -126,7 +126,7 @@ export function Contact() {
         <button
           type="submit"
           disabled={status === "sending"}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent py-3 font-medium text-white transition hover:opacity-90 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3 font-medium text-white transition hover:opacity-90 disabled:opacity-60"
         >
           {status === "sending" ? (
             <>
@@ -140,7 +140,7 @@ export function Contact() {
         </button>
       </form>
 
-      <div className="mt-6 border-t border-white/8 pt-5">
+      <div className="mt-6 border-t border-glass-border pt-5">
         <p className="mb-3 text-sm text-os-muted">Or reach me directly:</p>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <a

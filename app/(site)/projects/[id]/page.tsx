@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProjectIcon, TechList } from "@/components/shared/PortfolioIcons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContentFromDb } from "@/lib/content/server";
@@ -37,8 +38,9 @@ export default async function ProjectPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const c = await getContentFromDb();
-  const p = c.projects.find((x) => x.id === id);
+  if (id === "wire2web") notFound();
+  const p = SEED.projects.find((x) => x.id === id)
+    ?? (await getContentFromDb()).projects.find((x) => x.id === id);
   if (!p) notFound();
 
   const creativeWork = {
@@ -67,8 +69,10 @@ export default async function ProjectPage({
       <Link href="/projects" className="text-sm text-accent hover:underline">
         ← All projects
       </Link>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight">{p.name}</h1>
-      <p className="mt-1 text-accent-pink">{p.tagline}</p>
+      <h1 className="mt-4 flex items-center gap-3 text-3xl font-bold tracking-tight">
+        <ProjectIcon id={p.id} size={32} /> {p.name}
+      </h1>
+      <p className="mt-1 text-[var(--copper)]">{p.tagline}</p>
       <p className="mt-4 text-[17px] leading-relaxed text-os-fg/85">
         {p.description}
       </p>
@@ -84,16 +88,7 @@ export default async function ProjectPage({
       </ul>
 
       <h2 className="mt-8 text-xl font-semibold">Tech stack</h2>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {p.stack.map((s) => (
-          <li
-            key={s}
-            className="rounded-md bg-white/8 px-2.5 py-1 text-sm ring-1 ring-white/10"
-          >
-            {s}
-          </li>
-        ))}
-      </ul>
+      <div className="mt-3"><TechList names={p.stack} /></div>
 
       <div className="mt-8 flex gap-4">
         {p.github && (

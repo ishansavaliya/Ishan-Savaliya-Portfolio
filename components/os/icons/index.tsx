@@ -13,7 +13,6 @@ import {
   SettingsGlyph,
   LaunchpadGlyph,
   ResumeGlyph,
-  WriteBlogGlyph,
 } from "./AppGlyphs";
 
 export const APP_GLYPHS: Record<AppId, ComponentType> = {
@@ -27,7 +26,6 @@ export const APP_GLYPHS: Record<AppId, ComponentType> = {
   settings: SettingsGlyph,
   launchpad: LaunchpadGlyph,
   resume: ResumeGlyph,
-  "write-blog": WriteBlogGlyph,
 };
 
 /** Renders the squircle app icon for a given app id. */

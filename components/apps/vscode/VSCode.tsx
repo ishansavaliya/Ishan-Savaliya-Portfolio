@@ -41,16 +41,15 @@ function VSCodePortfolio() {
   }
   function closeTab(path: string, e: React.MouseEvent) {
     e.stopPropagation();
-    setOpenTabs((tabs) => {
-      const next = tabs.filter((t) => t !== path);
-      if (active === path && next.length) setActive(next[next.length - 1]);
-      return next;
-    });
+    const next = openTabs.filter(tab => tab !== path);
+    if (active === path) setActive(next.at(-1) ?? "");
+    setOpenTabs(next);
   }
   function toggle(path: string) {
     setExpanded((s) => {
       const n = new Set(s);
-      n.has(path) ? n.delete(path) : n.add(path);
+      if (n.has(path)) n.delete(path);
+      else n.add(path);
       return n;
     });
   }
@@ -98,10 +97,10 @@ function VSCodePortfolio() {
     });
 
   return (
-    <div className="flex h-full flex-col bg-[#1e1e1e] text-[#d4d4d4]">
+    <div className="flex h-full flex-col bg-[#0b1422] text-[#d4d4d4]">
       <div className="flex min-h-0 flex-1">
         {/* Activity bar */}
-        <div className="flex w-12 shrink-0 flex-col items-center gap-4 bg-[#333333] py-3 text-[#858585]">
+        <div className="hidden w-12 shrink-0 flex-col items-center gap-4 bg-[#162337] @min-[720px]:flex py-3 text-[#858585]">
           <Files size={24} className="text-white" />
           <Search size={24} />
           <GitBranch size={24} />
@@ -110,7 +109,7 @@ function VSCodePortfolio() {
         </div>
 
         {/* Explorer */}
-        <div className="w-56 shrink-0 overflow-y-auto bg-[#252526] os-scroll">
+        <div className="w-44 shrink-0 overflow-y-auto bg-[#101d2e] @min-[800px]:w-56 os-scroll">
           <div className="px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-[#bbbbbb]">
             Explorer
           </div>
@@ -120,21 +119,23 @@ function VSCodePortfolio() {
         {/* Editor area */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* tabs */}
-          <div className="flex h-9 shrink-0 items-stretch bg-[#252526] text-[13px]">
+          <div className="os-scroll flex h-10 shrink-0 items-stretch overflow-x-auto bg-[#101d2e] text-[13px]">
             {openTabs.map((path) => (
               <div
                 key={path}
-                onClick={() => setActive(path)}
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 border-r border-black/30 px-3",
+                  "flex shrink-0 items-center gap-2 border-r border-black/30 px-3",
                   active === path
-                    ? "bg-[#1e1e1e] text-white"
-                    : "bg-[#2d2d2d] text-[#969696]"
+                    ? "bg-[#0b1422] text-white"
+                    : "bg-[#172537] text-[#bbcad9]"
                 )}
               >
-                <FileCode2 size={13} className="text-[#519aba]" />
-                {path}
+                <button className="flex h-full items-center gap-2" onClick={() => setActive(path)} aria-pressed={active === path}>
+                  <FileCode2 size={13} className="text-[#78bbfe]" />
+                  {path}
+                </button>
                 <button
+                  aria-label={`Close ${path}`}
                   onClick={(e) => closeTab(path, e)}
                   className="rounded p-0.5 hover:bg-white/10"
                 >
@@ -176,7 +177,7 @@ function VSCodePortfolio() {
               )}
             </div>
             {/* minimap */}
-            <div className="hidden w-16 shrink-0 overflow-hidden border-l border-black/30 bg-[#1e1e1e] p-1 md:block">
+            <div className="hidden w-16 shrink-0 overflow-hidden border-l border-black/30 bg-[#0b1422] p-1 @min-[780px]:block">
               {lines.slice(0, 80).map((line, i) => (
                 <div
                   key={i}
@@ -188,7 +189,7 @@ function VSCodePortfolio() {
           </div>
 
           {/* bottom panel */}
-          <div className="h-28 shrink-0 border-t border-black/40 bg-[#181818]">
+          <div data-panel className="h-28 shrink-0 border-t border-white/10 bg-[#071224]">
             <div className="flex h-7 items-center gap-4 border-b border-black/30 px-4 text-[11px] uppercase tracking-wide">
               <span className="border-b border-white pb-1 text-white">Terminal</span>
               <span className="text-[#858585]">Problems</span>
@@ -206,7 +207,7 @@ function VSCodePortfolio() {
       </div>
 
       {/* status bar */}
-      <div className="flex h-6 shrink-0 items-center justify-between bg-[#007acc] px-3 text-[11px] text-white">
+      <div className="flex h-6 shrink-0 items-center justify-between bg-[#235aa6] px-3 text-[11px] text-white">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1">
             <GitBranch size={12} /> main

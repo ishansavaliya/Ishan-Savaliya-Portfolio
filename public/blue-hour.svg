@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#071836"/><stop offset=".46" stop-color="#2456a5"/>
+      <stop offset=".75" stop-color="#759bdd"/><stop offset=".92" stop-color="#efaaa0"/><stop offset="1" stop-color="#ffb078"/>
+    </linearGradient>
+    <radialGradient id="haze">
+      <stop stop-color="#ffdf91"/><stop offset=".36" stop-color="#ff8a59" stop-opacity=".87"/>
+      <stop offset=".71" stop-color="#fc7b67" stop-opacity=".3"/><stop offset="1" stop-color="#fe9078" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff7cf"/><stop offset="1" stop-color="#ffb36f"/>
+    </linearGradient>
+    <linearGradient id="water" x2=".1" y2="1">
+      <stop stop-color="#ffc086"/><stop offset=".14" stop-color="#bd86a3"/>
+      <stop offset=".47" stop-color="#315da2"/><stop offset="1" stop-color="#081a3d"/>
+    </linearGradient>
+    <linearGradient id="cliff" x2=".8" y2=".45">
+      <stop stop-color="#092050"/><stop offset="1" stop-color="#234588"/>
+    </linearGradient>
+    <linearGradient id="distant">
+      <stop stop-color="#354984"/><stop offset=".66" stop-color="#cf7882"/><stop offset="1" stop-color="#674d80"/>
+    </linearGradient>
+    <path id="glint" d="M0 0l198 -1 60 2 -218 1z" fill="#fff4ce"/>
+    <pattern id="stars" width="613" height="377" patternUnits="userSpaceOnUse" fill="#e2f1ff">
+      <circle cx="130" cy="86" r="1.4"/><circle cx="435" cy="153" r="1"/><circle cx="128" cy="214" r=".7"/>
+      <circle cx="37" cy="297" r="1"/><circle cx="510" cy="301" r="1.4"/><circle cx="205" cy="23" r=".8"/>
+      <circle cx="321" cy="282" r="1"/><circle cx="290" cy="132" r=".9"/><circle cx="569" cy="70" r=".8"/>
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1920v776H0z"/>
+  <path fill="url(#stars)" opacity=".54" d="M0 0h1920v530H0z"/>
+  <ellipse fill="url(#haze)" cx="1200" cy="724" rx="840" ry="326"/>
+  <circle fill="url(#sun)" cx="1200" cy="660" r="79"/>
+  <g fill="#ffe6c9" opacity=".38">
+    <path d="M190 503l473-5 159 4-328 3zM728 558l233-2 97 2-123 2zM1142 631l228-3 65 3-207 2z"/>
+    <path d="M1285 563l350-9 255 6-385 5zM903 681l291-2 175 2-205 3z"/>
+  </g>
+  <path fill="url(#distant)" d="M0 520L224 467 480 566 620 549 698 585 831 621 900 670 947 665 1052 703 1143 727 1250 713 1320 677 1382 669 1490 603 1551 610 1702 548 1920 526V790H0Z"/>
+  <path fill="#3c538f" d="M0 580L330 515 620 615 720 633 873 694 929 690 1022 735 1120 762 1336 733 1512 645 1637 625 1920 490V786H0Z"/>
+  <path fill="url(#water)" d="M0 766h1920v434H0z"/>
+  <g opacity=".75">
+    <use href="#glint" x="1054" y="770"/><use href="#glint" x="1100" y="778"/>
+    <use href="#glint" transform="translate(1130 790) scale(.43 1)"/>
+    <use href="#glint" transform="translate(1160 802) scale(.49 1)"/>
+    <use href="#glint" transform="translate(1080 809) scale(.74 1)"/>
+    <use href="#glint" transform="translate(1170 828) scale(.27 1)"/>
+    <use href="#glint" transform="translate(1110 839) scale(.63 1)"/>
+    <use href="#glint" transform="translate(1140 864) scale(.45 1)"/>
+    <use href="#glint" transform="translate(1200 879) scale(.23 1)"/>
+  </g>
+  <path fill="url(#cliff)" d="M0 310Q290 493 422 510L605 626 678 638 819 721 963 771 1073 790 0 806Z"/>
+  <path fill="#19396e" d="M1920 390L1807 457 1634 653 1550 688 1460 756 1289 799 1920 812Z"/>
+  <path fill="#102c5e" d="M0 545Q181 579 322 671T687 800L890 829 0 852Z"/>
+  <path fill="#081e43" d="M1920 603Q1755 625 1643 760T1283 911L1138 927 1920 943Z"/>
+  <path fill="#061735" d="M0 712Q161 746 353 862T807 993L971 1019 0 1075Z"/>
+  <path fill="#051229" d="M1920 772L1812 836 1683 953 1516 990 1336 1060 1089 1091 1920 1131Z"/>
+  <path fill="#040f25" d="M0 931Q212 975 395 1067T1160 1200H0Z"/>
+  <g fill="none" stroke="#183365" stroke-width="3" stroke-linecap="round">
+    <path d="M954 553q11 -1 17 7 2 -8 14 -11m-78 36q8 0 12 6 4 -7 12 -7m86 -48q5 -2 10 4 5 -6 10 -5"/>
+  </g>
+</svg>

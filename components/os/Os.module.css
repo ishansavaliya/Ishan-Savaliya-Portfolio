@@ -1,0 +1,225 @@
+.desktop {
+  --os-bg: #0d1929;
+  --os-fg: #f4f8ff;
+  --os-muted: #b2c2d6;
+  --glass-bg: rgb(16 29 48 / 89%);
+  --glass-bg-strong: rgb(19 33 54 / 96%);
+  --glass-border: rgb(208 228 255 / 17%);
+  --surface: rgb(180 210 255 / 9%);
+  --sky: #9ac6ff;
+  --accent: #245ccc;
+  --accent-pink: #ffad70;
+  --radius-window: 22px;
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  overflow: hidden;
+  color: var(--os-fg);
+  color-scheme: dark;
+}
+:global(html[data-theme="light"]) .desktop {
+  --os-bg: #f1f5fc;
+  --os-fg: #102138;
+  --os-muted: #475b74;
+  --glass-bg: rgb(246 250 255 / 91%);
+  --glass-bg-strong: rgb(249 252 255 / 97%);
+  --glass-border: rgb(40 68 108 / 17%);
+  --surface: rgb(55 94 158 / 8%);
+  --sky: #174fa9;
+  --accent-pink: #a13e09;
+  color-scheme: light;
+}
+.desktop button:enabled { cursor: pointer; }
+.desktop :is(a,button):focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
+.desktop :global(.os-scroll) { scrollbar-color: var(--glass-border) transparent; }
+.desktop :global(.text-accent) { color: var(--sky); }
+.desktop :global(.text-accent-red) { color: var(--accent-red); }
+.desktop :global(.text-accent-yellow) { color: var(--accent-pink); }
+.desktop :global(.text-accent-green) { color: var(--sky); }
+.start, .boot, .login {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  padding: 1.5rem;
+  overflow-y: auto;
+  color: white;
+  text-shadow: 0 2px 14px #03153666;
+}
+.start { background: linear-gradient(#07163288,#081531aa), url("/blue-hour.svg") center / cover #081a38; }
+.start a { text-shadow: none; }
+.boot { background: #071832d9; font-size: 1.2rem; }
+.login {
+  z-index: 9800;
+  justify-content: space-between;
+  padding-block: clamp(1rem,10vh,8rem) clamp(1rem,8vh,6rem);
+  background: linear-gradient(#05132f61,transparent 50%,#020c21aa);
+}
+.clock { display: flex; flex-direction: column-reverse; }
+.clock > div:first-child {
+  font-size: clamp(4rem,min(15vh,13vw),10rem);
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.065em;
+  line-height: 1.07;
+}
+.unlock { display: flex; flex-direction: column; align-items: center; border-radius: 24px; padding: .75rem; }
+.enter, .widget, .dock, .bar {
+  background: linear-gradient(145deg,#e9f6ff21,transparent 75%), #071b3896;
+  border: 1px solid #eff8ff4d;
+  color: #fff;
+  box-shadow: inset 0 1px 1px #ffffff38, 0 12px 38px #04142b38;
+  backdrop-filter: blur(22px) saturate(145%);
+}
+.enter { display: flex; align-items: center; gap: 8px; margin-top: .6rem; border-radius: 30px; padding: .55rem 1rem; font-size: .9rem; }
+.unlock:hover .enter { background: #2054bb; }
+.widget {
+  position: absolute;
+  top: 60px;
+  left: 24px;
+  width: 306px;
+  padding: 14px;
+  border-radius: 26px;
+}
+.widget button { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 6px; font-size: 13px; }
+.widget > button { width: 100%; gap: 12px; text-align: left; }
+.widget > button span { flex: 1; font-size: 11px; color: #e0edff; }
+.widget img { border-radius: 50%; box-shadow: 0 0 0 1px #ffffff45; }
+.widget strong { display: block; font-size: 16px; color: white; }
+.widget > div { margin-top: 10px; display: flex; gap: 8px; }
+.widget > div button { background: #e5f0ff1c; flex: 1; justify-content: center; }
+.widget button:hover, .shortcuts button:hover { background-color: #ffffff29; }
+.shortcuts {
+  position: absolute;
+  top: 52px;
+  right: 14px;
+  bottom: 96px;
+  display: flex;
+  flex-flow: column wrap-reverse;
+  align-content: flex-start;
+  gap: 8px;
+}
+.shortcuts button {
+  display: grid;
+  justify-items: center;
+  border-radius: 16px;
+  gap: 2px;
+  padding: 6px;
+  width: 96px;
+  flex: none;
+}
+.shortcuts button span:last-child { font-size: 12px; text-shadow: 0 1px 4px #031731,0 0 8px #031731; }
+.shortcuts button span:first-child { transition: transform .22s ease; }
+.shortcuts button:hover span:first-child { transform: translateY(-3px); }
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 36px;
+  z-index: 9000;
+  border-width: 0 0 1px;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+  padding-inline: 10px;
+}
+.bar button { border-radius: 10px; }
+.bar > div:last-child > button { display: grid; place-items: center; min-width: 26px; height: 28px; }
+.bar > div:last-child > button:is(:hover,[aria-expanded="true"]) { background: #fff2; }
+.menu, .controls, .spotlight, .window {
+  background: var(--glass-bg-strong);
+  color: var(--os-fg);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px #ffffff20, 0 20px 60px -12px #02091980, 0 4px 12px #02091926;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.menu, .controls { position: absolute; top: 40px; max-height: calc(100dvh - 52px); overflow-y: auto; }
+.menu { left: 0; min-width: 228px; padding: 6px; }
+.menu button:hover:enabled span { color: white; }
+.controls { right: 12px; width: 270px; display: grid; gap: 8px; padding: 16px; }
+.controls button { display: flex; align-items: center; gap: 10px; background: var(--surface); padding: 12px; }
+.controls button:hover { box-shadow: inset 0 0 0 1px var(--sky); }
+.controls svg { width: 18px; height: 18px; }
+.controls button[aria-pressed="true"] { background: var(--accent); color: white; }
+.dock {
+  position: relative;
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  height: 74px;
+  padding: 0 13px 13px;
+  border-radius: 28px;
+  pointer-events: auto;
+}
+.dock button { border-radius: 16px; }
+.running { position: absolute; left: calc(50% - 2.5px); bottom: -6px; width: 5px; height: 5px; background: #ffbc87; border-radius: 50%; }
+.overlay { position: fixed; inset: 0; z-index: 9500; display: flex; justify-content: center; align-items: start; padding-top: 14vh; background: #06142752; }
+.spotlight { width: min(570px,92vw); border-radius: 24px; }
+.spotlight input { min-width: 0; font-size: 1.2rem; padding-block: 6px; }
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(130%);
+}
+.titleBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-inline: 16px;
+  height: 44px;
+  flex-shrink: 0;
+  background: linear-gradient(#fff1,transparent);
+  border-bottom: 1px solid var(--glass-border);
+}
+.windowName {
+  position: absolute;
+  inset-inline: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.windowBody { position: relative; min-height: 0; flex: 1; overflow: hidden; container-type: size; }
+.windowBody aside { background: var(--surface); border-color: var(--glass-border); }
+.windowBody :is(input, textarea) { min-width: 0; }
+.window[data-app="vscode"] [data-panel] { display: none; }
+@container (min-height: 430px) {
+  .window[data-app="vscode"] [data-panel] { display: block; }
+}
+.windowBody :is(input, textarea):focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
+.window[data-app="terminal"] input:focus-visible { outline: none; }
+.windowBody :global(.rounded-xl) { border-radius: 16px; }
+.windowBody :global(.ring-white\/10) { --tw-ring-color: var(--glass-border); }
+.windowBody :global(.bg-white\/5), .windowBody :global(.bg-white\/8) { background: var(--surface); }
+.windowBody button:enabled:active { opacity: .8; }
+@container (max-width: 600px) {
+  .windowBody aside { width: 154px; }
+  .windowBody aside button { padding-inline: 8px; }
+}
+@media (max-width: 880px) {
+  .bar { padding-inline: 4px; }
+  .bar > div:last-child { gap: 7px; }
+  .bar > div:first-child > div > div > button { padding-inline: 6px; }
+}
+@media (max-height: 470px) {
+  .widget { display: none; }
+  .shortcuts { right: 10px; left: 10px; flex-flow: row wrap; justify-content: end; overflow-y: auto; }
+  .login { justify-content: start; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .desktop :is(.bar,.dock,.widget,.enter) { background: #13223a; backdrop-filter: none; }
+  .desktop .window { background: var(--glass-bg-strong); backdrop-filter: none; }
+}
+.desktop[data-reduced="true"] * { transition-duration: 0s !important; animation-duration: 0s !important; }

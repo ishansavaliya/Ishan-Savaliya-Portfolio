@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TechList } from "@/components/shared/PortfolioIcons";
 import { getContentFromDb } from "@/lib/content/server";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default async function SkillsPage() {
   const c = await getContentFromDb();
   return (
-    <article className="mx-auto max-w-3xl">
+    <article className="mx-auto max-w-5xl">
       <JsonLd
         data={breadcrumbJsonLd([
           { name: "Home", url: "/" },
@@ -23,19 +24,10 @@ export default async function SkillsPage() {
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         {c.skills.map((cat) => (
           <section key={cat.id}>
-            <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-os-muted">
+            <h2 className="mb-4 text-lg font-semibold text-[var(--copper)]">
               {cat.label}
             </h2>
-            <ul className="flex flex-wrap gap-2">
-              {cat.skills.map((s) => (
-                <li
-                  key={s.name}
-                  className="rounded-md bg-white/8 px-2.5 py-1 text-sm ring-1 ring-white/10"
-                >
-                  {s.name}
-                </li>
-              ))}
-            </ul>
+            <TechList names={cat.skills.map(skill => skill.name)} />
           </section>
         ))}
       </div>

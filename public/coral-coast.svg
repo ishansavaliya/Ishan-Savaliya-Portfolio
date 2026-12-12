@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#142454"/><stop offset=".43" stop-color="#865387"/>
+      <stop offset=".79" stop-color="#fc796b"/><stop offset="1" stop-color="#ffb576"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ffdf8e"/><stop offset="1" stop-color="#ff9b4a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#ee8387"/><stop offset=".24" stop-color="#89578a"/>
+      <stop offset=".68" stop-color="#323665"/><stop offset="1" stop-color="#101d3c"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#ffefba" stop-opacity="0"/><stop offset="1" stop-color="#ffe8aa" stop-opacity=".6"/>
+    </linearGradient>
+    <path id="wave" d="M0 0l112 -2 58 3 -140 1Z"/>
+    <path id="gull" d="M0 0q12 -3 21 6 5 -12 21 -14 -15 6 -20 19Q15 2 0 0" fill="#382c51"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v620H0z"/>
+  <ellipse fill="url(#halo)" cx="570" cy="590" rx="585" ry="335"/>
+  <circle cx="570" cy="548" r="92" fill="#fff3c0"/>
+  <path fill="#ffd5a5" opacity=".48" d="M0 393l324 6 -76 4H0zM213 509l213 -4 131 6 -242 2zM598 570l305 -5 189 4 -325 4zM789 318l482 -8 288 7 -580 5z"/>
+  <use href="#gull" x="772" y="412"/><use href="#gull" transform="translate(845 375) scale(.69)"/>
+  <use href="#gull" transform="translate(825 448) scale(.45)"/>
+  <path fill="#83517a" d="M0 475l120 21 110 67 75 8 94 41 154 8H0z"/>
+  <path fill="#473867" d="M0 509l161 74 112 10 66 27H0z"/>
+  <path fill="url(#sea)" d="M0 620h1600v380H0z"/>
+  <g fill="#ffcf94">
+    <use href="#wave" x="480" y="624"/><use href="#wave" x="498" y="632"/>
+    <use href="#wave" transform="translate(426 642) scale(1.45 1)"/>
+    <use href="#wave" x="456" y="651"/><use href="#wave" x="543" y="665"/>
+    <use href="#wave" transform="translate(500 680) scale(.62 1)"/>
+    <use href="#wave" x="480" y="695" opacity=".72"/><use href="#wave" x="510" y="717" opacity=".48"/>
+    <use href="#wave" transform="translate(476 761) scale(.75 1)" opacity=".28"/>
+  </g>
+  <path fill="#332f58" d="M1600 472l-160 53 -106 67 -133 18 -56 40 -206 18 661 6z"/>
+  <path fill="url(#beam)" d="M1180 412L780 341v124z"/>
+  <g fill="#201d41">
+    <path d="M1150 586l15 -151h32l16 151z" fill="#ffcfaa"/>
+    <path d="M1181 435h16l16 151h-30z" fill="#87516e"/>
+    <path d="M1161 471h40l4 35h-47z" fill="#c0494a"/>
+    <path d="M1156 426h50v9h-50zM1164 402h34v24h-34zM1157 402l24 -18 24 18zM1179 374h4v15h-4z"/>
+    <path fill="#fff4bf" d="M1168 405h10v17h-10zM1182 405h11v17h-11z"/>
+    <path d="M1173 581v-23a7 7 0 0 1 14 0v23zM1176 522h6v12h-6zM1209 546l35 -22 33 22z"/>
+    <path fill="#ad6174" d="M1214 546h58v36h-58z"/>
+    <path fill="#ffdb95" d="M1225 556h12v10h-12zM1252 556h10v10h-10z"/>
+  </g>
+  <path fill="#171f42" d="M1600 499l-218 82 -97 -19 -61 11 -101 -2 -40 26 -81 21 -49 82 -82 24 -128 14 857 14z"/>
+  <path fill="#0c1633" d="M1600 606l-123 23 -146 83 -107 14 -116 99 -141 48 -189 20 -244 107h1066z"/>
+  <path fill="#08132c" d="M0 742l103 32 64 81 103 16 124 86 188 43H0z"/>
+</svg>

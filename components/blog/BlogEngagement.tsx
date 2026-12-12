@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { useSyncExternalStore, useState } from "react";
 import { Heart, Loader2, MessageCircle, Send } from "lucide-react";
 import type { BlogComment } from "@/types/blog";
 
@@ -22,10 +23,20 @@ function fmtDate(iso: string) {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
+function subscribe(listener: () => void) {
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
 export function BlogEngagement({ slug, initialLikes, initialComments }: Props) {
   const storageKey = `liked:${slug}`;
   const [likes, setLikes] = useState(initialLikes);
-  const [liked, setLiked] = useState(false);
+  const stored = useSyncExternalStore(subscribe, () => {
+    try { return localStorage.getItem(storageKey) === "1"; }
+    catch { return false; }
+  }, () => false);
+  const [override, setLiked] = useState<boolean | null>(null);
+  const liked = override ?? stored;
   const [likeBusy, setLikeBusy] = useState(false);
 
   const [comments, setComments] = useState<BlogComment[]>(initialComments);
@@ -33,11 +44,6 @@ export function BlogEngagement({ slug, initialLikes, initialComments }: Props) {
   const [text, setText] = useState("");
   const [posting, setPosting] = useState(false);
   const [err, setErr] = useState("");
-
-  // hydrate liked state from localStorage (client-only)
-  useEffect(() => {
-    setLiked(window.localStorage.getItem(storageKey) === "1");
-  }, [storageKey]);
 
   async function toggleLike() {
     if (likeBusy) return;
@@ -53,11 +59,13 @@ export function BlogEngagement({ slug, initialLikes, initialComments }: Props) {
         body: JSON.stringify({ slug, delta }),
       });
       const j = await res.json().catch(() => ({}));
-      if (res.ok && typeof j.likes === "number") setLikes(j.likes);
-      if (typeof window !== "undefined") {
+      if (!res.ok) throw new Error("Could not save like");
+      if (typeof j.likes === "number") setLikes(j.likes);
+      try {
         if (delta === 1) window.localStorage.setItem(storageKey, "1");
         else window.localStorage.removeItem(storageKey);
-      }
+        setLiked(null);
+      } catch { /* Keep the in-memory selection if storage is unavailable. */ }
     } catch {
       // revert on failure
       setLiked(liked);
@@ -132,6 +140,7 @@ export function BlogEngagement({ slug, initialLikes, initialComments }: Props) {
       <form onSubmit={postComment} className="mt-6 space-y-3">
         <input type="text" name="company" className="hidden" tabIndex={-1} />
         <input
+          aria-label="Your name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Your name"
@@ -139,6 +148,7 @@ export function BlogEngagement({ slug, initialLikes, initialComments }: Props) {
           className={`${field} max-w-xs`}
         />
         <textarea
+          aria-label="Comment"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Add a comment…"
@@ -158,7 +168,8 @@ export function BlogEngagement({ slug, initialLikes, initialComments }: Props) {
 
       {/* comments list */}
       <div className="mt-8 space-y-4">
-        {comments.length === 0 && (
+        {posting && <Skeleton variant="inline" label="Posting comment" />}
+        {!posting && comments.length === 0 && (
           <p className="text-sm text-os-muted">Be the first to comment.</p>
         )}
         {comments.map((cm) => (

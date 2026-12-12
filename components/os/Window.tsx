@@ -6,10 +6,11 @@ import { useMemo, useState } from "react";
 import type { WindowInstance } from "@/types/os";
 import { getApp } from "@/lib/apps/registry";
 import { useWindowStore, TOP_BAR_HEIGHT } from "@/lib/store/useWindowStore";
-import { useSettingsStore } from "@/lib/store/useSettingsStore";
+import styles from "./Os.module.css";
+import { AppGlyph } from "./icons";
 import { TrafficLights } from "./TrafficLights";
 
-export function Window({ win }: { win: WindowInstance }) {
+export function Window({ win, reducedMotion }: { win: WindowInstance; reducedMotion: boolean }) {
   const {
     focusWindow,
     closeWindow,
@@ -18,7 +19,7 @@ export function Window({ win }: { win: WindowInstance }) {
     moveWindow,
     resizeWindow,
   } = useWindowStore();
-  const reducedMotion = useSettingsStore((s) => s.reducedMotion);
+
   const [closing, setClosing] = useState(false);
 
   function handleClose() {
@@ -62,7 +63,6 @@ export function Window({ win }: { win: WindowInstance }) {
       scale: 0.15,
       x: dockX - cx,
       y: dockY - (win.y + win.height / 2),
-      transformOrigin: "bottom center",
     };
   })();
 
@@ -71,14 +71,15 @@ export function Window({ win }: { win: WindowInstance }) {
       size={{ width: win.width, height: win.height }}
       position={{ x: win.x, y: win.y }}
       bounds="parent"
-      minWidth={min.width}
-      minHeight={min.height}
+      minWidth={Math.min(min.width, win.width)}
+      minHeight={Math.min(min.height, win.height)}
+      cancel="button"
       dragHandleClassName="os-window-titlebar"
       enableResizing={win.minimized ? false : enableResizing}
       disableDragging={win.maximized || win.minimized}
       style={{ zIndex: win.z, pointerEvents: win.minimized ? "none" : "auto" }}
       onMouseDown={() => focusWindow(win.id)}
-      onDragStart={() => focusWindow(win.id)}
+      onTouchStart={() => focusWindow(win.id)}
       onDragStop={(_e, d) => moveWindow(win.id, d.x, d.y)}
       onResizeStop={(_e, _dir, ref, _delta, pos) =>
         resizeWindow(win.id, {
@@ -101,17 +102,22 @@ export function Window({ win }: { win: WindowInstance }) {
               : { opacity: 1, scale: 1, x: 0, y: 0 }
         }
         transition={{
-          duration: closing ? 0.18 : 0.28,
+          duration: reducedMotion ? 0 : closing ? 0.18 : 0.28,
           ease: [0.4, 0, 0.2, 1],
         }}
-        className="liquid-glass flex h-full w-full flex-col overflow-hidden"
+        className={styles.window}
+        inert={win.minimized || closing}
+        onFocusCapture={() => focusWindow(win.id)}
+        data-app={win.appId}
+        role="region"
+        aria-label={win.title}
         style={{
           borderRadius: win.maximized ? 0 : "var(--radius-window)",
         }}
       >
         {/* Title bar */}
         <div
-          className="os-window-titlebar relative flex h-10 shrink-0 items-center border-b border-white/8 bg-white/[0.03] px-3.5"
+          className={`os-window-titlebar ${styles.titleBar}`}
           onDoubleClick={() => toggleMaximize(win.id)}
         >
           <TrafficLights
@@ -119,13 +125,14 @@ export function Window({ win }: { win: WindowInstance }) {
             onMinimize={() => minimizeWindow(win.id)}
             onMaximize={() => toggleMaximize(win.id)}
           />
-          <div className="pointer-events-none absolute inset-x-0 text-center text-[13px] font-semibold text-os-fg/90">
+          <div className={styles.windowName}>
+            <AppGlyph appId={win.appId} size={22} />
             {win.title}
           </div>
         </div>
 
         {/* Body */}
-        <div className="os-scroll relative min-h-0 flex-1 overflow-hidden">
+        <div className={styles.windowBody}>
           <Body />
         </div>
       </motion.div>

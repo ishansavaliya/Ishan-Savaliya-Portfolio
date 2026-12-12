@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "Ishan Savaliya — Full-Stack Developer";
+export const alt = "Ishan Savaliya — Software Development Engineer";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -36,7 +36,7 @@ export default function OgImage() {
           Ishan Savaliya
         </div>
         <div style={{ fontSize: 40, color: "#ff4d8d", marginTop: 8 }}>
-          Full-Stack Developer
+          Software Development Engineer
         </div>
         <div
           style={{

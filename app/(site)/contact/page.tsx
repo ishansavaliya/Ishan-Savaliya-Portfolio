@@ -3,9 +3,9 @@ import { SEED } from "@/lib/content/seed";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Contact Ishan Savaliya — Hire a Full-Stack / Freelance Developer",
+  title: `Contact ${SEED.profile.name} — ${SEED.profile.title}`,
   description:
-    "Get in touch with Ishan Savaliya for full-time roles or freelance projects. Full-stack developer (React, Next.js, Spring Boot) based in Surat, India — available worldwide.",
+    `Contact ${SEED.profile.name}, ${SEED.profile.title} based in ${SEED.profile.location}, for freelance work or collaborations.`,
   alternates: { canonical: "/contact" },
 };
 
@@ -49,8 +49,8 @@ export default function ContactPage() {
       </ul>
       <p className="mt-6 text-sm text-os-muted">
         Prefer the full experience?{" "}
-        <a href="/" className="text-accent hover:underline">
-          Open the contact app in Ishan OS
+        <a href="/os" className="text-accent hover:underline">
+          Explore Ishan OS
         </a>
         .
       </p>

@@ -1,3 +1,4 @@
+import styles from "../Admin.module.css";
 import Link from "next/link";
 import { Trash2, ExternalLink } from "lucide-react";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -27,7 +28,7 @@ export default async function CommentsPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className={styles.collection}>
       <h1 className="text-2xl font-semibold">Comments</h1>
       <p className="mt-1 text-os-muted">
         Reader comments across all posts. Delete any that don&apos;t belong.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import styles from "./Os.module.css";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Monitor, ArrowLeft } from "lucide-react";
@@ -12,7 +13,7 @@ const Desktop = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-black text-white/60">
+      <div className={styles.start} role="status">
         Starting Ishan OS…
       </div>
     ),
@@ -22,13 +23,13 @@ const Desktop = dynamic(
 /** Ishan OS needs a larger screen; small screens get a friendly redirect. */
 function MobileGate() {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-5 bg-black px-8 text-center text-white">
+    <div className={styles.start}>
       <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10">
         <Monitor size={30} />
       </span>
       <div>
         <h1 className="text-2xl font-semibold">Ishan OS is a desktop experience</h1>
-        <p className="mx-auto mt-2 max-w-sm text-sm text-white/60">
+        <p className="mx-auto mt-2 max-w-sm text-sm text-white/90">
           The interactive operating system uses draggable windows and a dock —
           best on a laptop or desktop. Open this site on a larger screen to boot
           it, or explore the classic portfolio here.
@@ -58,7 +59,7 @@ export function DesktopClient() {
 
   if (isDesktop === null) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-black text-white/60">
+      <div className={styles.start} role="status">
         Starting Ishan OS…
       </div>
     );

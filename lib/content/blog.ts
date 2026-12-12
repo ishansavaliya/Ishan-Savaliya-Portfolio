@@ -1,8 +1,9 @@
 // SERVER-ONLY: reads blog posts from Supabase, falling back to the bundled
-// file-based posts when the DB is unconfigured/empty. Used by the public blog
-// routes (ISR) and the admin.
-import type { BlogPost, BlogComment } from "@/types/blog";
+// file-based posts only when the database is unconfigured.
+import { cache } from "react";
+import type { BlogPost, BlogComment, BlogSummary } from "@/types/blog";
 import { POSTS as FILE_POSTS } from "@/content/posts";
+import { createPublicClient } from "./public";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 interface BlogRow {
@@ -13,7 +14,7 @@ interface BlogRow {
   tags: string[] | null;
   cover_image: string | null;
   reading_time: number | null;
-  published: boolean;
+  created_at: string;
   published_at: string | null;
   author_name: string | null;
   author_url: string | null;
@@ -26,55 +27,73 @@ const FALLBACK_GRADIENT =
 /** cover_image can hold a CSS gradient OR an image URL/path — tell them apart. */
 function isImageUrl(v: string | null | undefined): v is string {
   if (!v) return false;
-  return /^https?:\/\//.test(v) || v.startsWith("/");
+  if (v.startsWith("/")) return !v.startsWith("//");
+  if (!/^https?:\/\//i.test(v)) return false;
+  try {
+    return Boolean(new URL(v).hostname);
+  } catch {
+    return false;
+  }
 }
 
-function rowToPost(r: BlogRow): BlogPost {
-  const img = isImageUrl(r.cover_image);
+function summary(r: Omit<BlogRow, "body" | "author_url">): BlogSummary {
   return {
     slug: r.slug,
     title: r.title,
     excerpt: r.excerpt ?? "",
-    body: r.body ?? "",
     tags: r.tags ?? [],
     category: r.tags?.[0] ?? "Article",
-    publishedAt: r.published_at ?? new Date().toISOString(),
+    publishedAt: r.published_at ?? r.created_at,
     readingTime: r.reading_time ?? 5,
-    coverGradient: img ? FALLBACK_GRADIENT : r.cover_image ?? FALLBACK_GRADIENT,
-    coverImage: img ? r.cover_image! : undefined,
+    coverImage: isImageUrl(r.cover_image) ? r.cover_image : undefined,
     authorName: r.author_name ?? undefined,
-    authorUrl: r.author_url ?? undefined,
     likes: r.likes ?? 0,
   };
 }
 
-export async function getAllPosts(): Promise<BlogPost[]> {
+export async function getAllPosts(limit?: number): Promise<BlogSummary[]> {
+  const supabase = createPublicClient();
+  if (!supabase) {
+    return sortByDate(FILE_POSTS).slice(0, limit).map((p) => ({
+      slug: p.slug, title: p.title, excerpt: p.excerpt, tags: p.tags,
+      category: p.category, publishedAt: p.publishedAt, readingTime: p.readingTime,
+      coverImage: p.coverImage, authorName: p.authorName, likes: p.likes,
+    }));
+  }
+
+  const query = supabase
+    .from("blogs")
+    .select("slug,title,excerpt,tags,cover_image,reading_time,published_at,created_at,author_name,likes")
+    .eq("published", true)
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
+
+  const { data, error } = await (limit === undefined ? query : query.limit(limit));
+  if (error) throw new Error("Could not load published articles");
+  return (data ?? []).map(summary);
+}
+
+// Share the published article between metadata and page rendering in this request.
+export const getPostBySlug = cache(async (slug: string): Promise<BlogPost | null> => {
   const supabase = await createServerSupabase();
-  if (!supabase) return sortByDate(FILE_POSTS);
+  if (!supabase) return FILE_POSTS.find((p) => p.slug === slug) ?? null;
 
   const { data, error } = await supabase
     .from("blogs")
     .select("*")
+    .eq("slug", slug)
     .eq("published", true)
-    .order("published_at", { ascending: false });
-
-  if (error || !data || data.length === 0) return sortByDate(FILE_POSTS);
-  return (data as BlogRow[]).map(rowToPost);
-}
-
-export async function getPostBySlug(slug: string): Promise<BlogPost | null> {
-  const supabase = await createServerSupabase();
-  if (supabase) {
-    const { data } = await supabase
-      .from("blogs")
-      .select("*")
-      .eq("slug", slug)
-      .eq("published", true)
-      .maybeSingle();
-    if (data) return rowToPost(data as BlogRow);
-  }
-  return FILE_POSTS.find((p) => p.slug === slug) ?? null;
-}
+    .maybeSingle();
+  if (error) throw new Error("Could not load article");
+  if (!data) return null;
+  const row = data as BlogRow;
+  return {
+    ...summary(row),
+    body: row.body ?? "",
+    authorUrl: row.author_url ?? undefined,
+    coverGradient: isImageUrl(row.cover_image) ? FALLBACK_GRADIENT : row.cover_image ?? FALLBACK_GRADIENT,
+  };
+});
 
 /** Slugs for generateStaticParams — uses file posts so the build never needs DB. */
 export function staticSlugs() {

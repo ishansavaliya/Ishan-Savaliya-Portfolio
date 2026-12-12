@@ -1,31 +1,33 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import Image from "next/image";
+import Loading from "./loading";
 import Link from "next/link";
-import {
-  LayoutDashboard,
-  Inbox,
-  FileText,
-  FolderGit2,
-  Quote,
-  Megaphone,
-  MessageCircle,
-  LogOut,
-} from "lucide-react";
+import { ExternalLink, LogOut } from "lucide-react";
+import { AdminNav } from "./AdminNav";
+import styles from "./Admin.module.css";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { signOut } from "./actions";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
-const NAV = [
-  { href: "/is-control-portal", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/is-control-portal/messages", label: "Messages", icon: Inbox },
-  { href: "/is-control-portal/blogs", label: "Blog posts", icon: FileText },
-  { href: "/is-control-portal/comments", label: "Comments", icon: MessageCircle },
-  { href: "/is-control-portal/projects", label: "Projects", icon: FolderGit2 },
-  { href: "/is-control-portal/testimonials", label: "Testimonials", icon: Quote },
-  { href: "/is-control-portal/announcements", label: "Announcements", icon: Megaphone },
-];
+export const metadata = {
+  title: "Portfolio studio",
+  robots: { index: false, follow: false },
+};
 
-export default async function AdminLayout({
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider>
+      <div data-studio className={styles.studio}>
+        <Suspense fallback={<div className={styles.main}><Loading /></div>}>
+          <StudioShell>{children}</StudioShell>
+        </Suspense>
+      </div>
+    </ThemeProvider>
+  );
+}
+
+async function StudioShell({
   children,
 }: {
   children: ReactNode;
@@ -37,39 +39,27 @@ export default async function AdminLayout({
     data: { user },
   } = (await supabase?.auth.getUser()) ?? { data: { user: null } };
 
-  if (!user) return <>{children}</>;
-
+  if (!user) return children;
   return (
-    <ThemeProvider>
-      <div className="flex h-screen overflow-hidden bg-os-bg text-os-fg">
-        <aside className="flex w-56 shrink-0 flex-col overflow-y-auto border-r border-white/10 p-4">
-          <div className="mb-6 px-2 text-lg font-semibold">Ishan OS Admin</div>
-          <nav className="flex-1 space-y-1">
-            {NAV.map((n) => {
-              const Icon = n.icon;
-              return (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-os-fg/85 hover:bg-white/8"
-                >
-                  <Icon size={16} className="text-accent" /> {n.label}
-                </Link>
-              );
-            })}
-          </nav>
+    <div className={styles.frame}>
+      <aside className={styles.sidebar}>
+        <Link href="/is-control-portal" className={styles.identity} aria-label="Portfolio studio">
+          <Image src="/brand/is-logo-mark.png" width={36} height={36} alt="" /> Portfolio studio
+        </Link>
+        <AdminNav />
+        <div className={styles.utilities}>
+          <Link href="/" aria-label="View website" target="_blank" rel="noopener" prefetch={false}>
+            <ExternalLink size={16} aria-hidden="true" /> <span>View website</span>
+          </Link>
           <ThemeToggle />
           <form action={signOut}>
-            <button
-              type="submit"
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-accent-red hover:bg-white/8"
-            >
-              <LogOut size={16} /> Sign out
+            <button type="submit" aria-label="Sign out">
+              <LogOut size={16} /> <span>Sign out</span>
             </button>
           </form>
-        </aside>
-        <main className="flex-1 overflow-y-auto p-8">{children}</main>
-      </div>
-    </ThemeProvider>
+        </div>
+      </aside>
+      <main className={styles.main}>{children}</main>
+    </div>
   );
 }
