@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import styles from "../Admin.module.css";
 import { Lock, Loader2 } from "lucide-react";
 
 export default function AdminLogin() {
@@ -22,9 +23,15 @@ export default function AdminLogin() {
       setBusy(false);
       return;
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      setError(error.message);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        setError(error.message);
+        setBusy(false);
+        return;
+      }
+    } catch {
+      setError("Could not reach the sign-in service. Check your connection and try again.");
       setBusy(false);
       return;
     }
@@ -36,17 +43,18 @@ export default function AdminLogin() {
     "w-full rounded-lg bg-white/6 px-3 py-2.5 text-[15px] outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-accent placeholder:text-os-muted";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-os-bg px-4 text-os-fg">
-      <form onSubmit={onSubmit} className="glass w-full max-w-sm rounded-2xl p-7">
+    <div className={styles.login}>
+      <form onSubmit={onSubmit} className={styles.panel}>
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/20">
             <Lock size={22} className="text-accent" />
           </span>
-          <h1 className="text-xl font-semibold">Ishan OS Admin</h1>
-          <p className="text-sm text-os-muted">Sign in to manage your content</p>
+          <h1 className="text-xl font-semibold">Portfolio studio</h1>
+          <p className="text-sm text-os-muted">Sign in to manage your portfolio.</p>
         </div>
         <div className="space-y-3">
-          <input
+          <label htmlFor="admin-email">Email address</label>
+          <input id="admin-email" autoComplete="username"
             type="email"
             placeholder="Email"
             className={field}
@@ -54,7 +62,8 @@ export default function AdminLogin() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <input
+          <label htmlFor="admin-password">Password</label>
+          <input id="admin-password" autoComplete="current-password"
             type="password"
             placeholder="Password"
             className={field}
@@ -62,7 +71,7 @@ export default function AdminLogin() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          {error && <p className="text-sm text-accent-red">{error}</p>}
+          {error && <p role="alert" className="text-sm text-accent-red">{error}</p>}
           <button
             type="submit"
             disabled={busy}

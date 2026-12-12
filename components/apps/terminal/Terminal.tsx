@@ -28,8 +28,7 @@ export function Terminal() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [blocks]);
 
-  function submit() {
-    const cmd = input;
+  function submit(cmd = input) {
     const out = runCommand(cmd, {
       openApp,
       clear: () => setBlocks([]),
@@ -68,7 +67,7 @@ export function Terminal() {
         setHistIndex(idx);
         setInput(history[idx]);
       }
-    } else if (e.key === "Tab") {
+    } else if (e.key === "Tab" && !e.shiftKey && input.trim()) {
       e.preventDefault();
       const word = input.split(/\s+/).pop() ?? "";
       if (!word) return;
@@ -88,10 +87,22 @@ export function Terminal() {
 
   return (
     <div
-      className="os-scroll selectable h-full overflow-y-auto bg-[#0c0e13]/85 p-3 font-mono text-[13px] leading-relaxed text-[#d6dbe3]"
+      className="os-scroll selectable h-full overflow-y-auto bg-[#071224]/95 p-5 [overflow-wrap:anywhere] font-mono text-[13px] leading-relaxed text-[#d6dbe3]"
       ref={scrollRef}
       onClick={() => inputRef.current?.focus()}
     >
+      <div className="mb-4 flex flex-wrap gap-2 border-b border-white/10 pb-3">
+        {["about", "projects", "skills", "experience", "help"].map(command => (
+          <button
+            key={command}
+            disabled={!!input}
+            onClick={() => submit(command)}
+            className="rounded-full bg-white/10 px-3 py-1 text-xs text-blue-200 hover:bg-white/20 disabled:opacity-50"
+          >
+            {command}
+          </button>
+        ))}
+      </div>
       {blocks.map((b, i) => (
         <div key={i} className="mb-1">
           {b.prompt !== undefined && (
@@ -110,6 +121,7 @@ export function Terminal() {
         <span className="mr-2 whitespace-nowrap text-[#5aa9ff]">{PROMPT}</span>
         <input
           ref={inputRef}
+          aria-label="Command"
           autoFocus
           value={input}
           onChange={(e) => setInput(e.target.value)}

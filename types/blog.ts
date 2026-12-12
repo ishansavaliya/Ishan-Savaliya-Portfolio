@@ -20,6 +20,8 @@ export interface BlogPost {
   likes?: number;
 }
 
+export type BlogSummary = Omit<BlogPost, "body" | "coverGradient" | "authorUrl">;
+
 export interface BlogComment {
   id: string;
   postSlug: string;

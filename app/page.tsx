@@ -5,31 +5,20 @@ import { getActiveAnnouncement } from "@/lib/content/server";
 import { getAllPosts } from "@/lib/content/blog";
 
 export const metadata: Metadata = {
-  title: "Ishan Savaliya — Full-Stack Developer (React, Next.js, Spring Boot)",
+  title: "Ishan Savaliya — Software Development Engineer at EMGAGE",
   description:
-    "Ishan Savaliya is a full-stack developer in Surat, India building production web apps with React, Next.js, Spring Boot and Java. Available for full-time and freelance work. Explore the classic portfolio or boot the interactive Ishan OS.",
+    "Ishan Savaliya is a software development engineer at EMGAGE in Surat, India. Explore his Java and React projects, freelance work and latest writing.",
   alternates: { canonical: "/" },
 };
 
-// Revalidate so a new announcement set in the admin appears without redeploy.
+// Both queries are anonymous, so the homepage can be served from the route cache.
 export const revalidate = 60;
 
 export default async function Home() {
-  const [announcement, allPosts] = await Promise.all([
+  const [announcement, posts] = await Promise.all([
     getActiveAnnouncement(),
-    getAllPosts(),
+    getAllPosts(3).catch(() => []),
   ]);
-  // Latest 3 for the landing teaser (already date-sorted desc).
-  const posts = allPosts.slice(0, 3).map((p) => ({
-    slug: p.slug,
-    title: p.title,
-    excerpt: p.excerpt,
-    category: p.category,
-    readingTime: p.readingTime,
-    coverGradient: p.coverGradient,
-    coverImage: p.coverImage ?? null,
-    likes: p.likes ?? 0,
-  }));
   return (
     <>
       <JsonLd data={personJsonLd()} />

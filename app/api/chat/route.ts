@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { streamGemini, hasGemini, type ChatTurn } from "@/lib/gemini";
+import { streamGemini, hasGemini } from "@/lib/gemini";
 
 export const runtime = "nodejs";
 
@@ -40,20 +40,21 @@ export async function POST(req: Request) {
   const { message, history = [] } = parsed.data;
 
   try {
-    const result = await streamGemini(history as ChatTurn[], message);
+    const result = await streamGemini(history, message, req.signal);
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
-      async start(controller) {
+      async pull(controller) {
         try {
-          for await (const chunk of result.stream) {
-            const text = chunk.text();
-            if (text) controller.enqueue(encoder.encode(text));
-          }
+          const { done, value } = await result.next();
+          if (done) controller.close();
+          else controller.enqueue(encoder.encode(value));
         } catch {
-          controller.enqueue(encoder.encode("\n[stream interrupted]"));
-        } finally {
+          if (!req.signal.aborted) controller.enqueue(encoder.encode("\n[stream interrupted]"));
           controller.close();
         }
+      },
+      async cancel() {
+        await result.return(undefined);
       },
     });
     return new Response(stream, {

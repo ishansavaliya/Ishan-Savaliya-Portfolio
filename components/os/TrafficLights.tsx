@@ -16,11 +16,14 @@ export function TrafficLights({
   const [hover, setHover] = useState(false);
 
   const dot =
-    "group flex h-3 w-3 items-center justify-center rounded-full transition-colors";
+    "group flex h-3.5 w-3.5 items-center justify-center rounded-full transition-colors";
 
   return (
     <div
       className="flex items-center gap-2"
+      onDoubleClick={e => e.stopPropagation()}
+      onFocus={() => setHover(true)}
+      onBlur={() => setHover(false)}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >

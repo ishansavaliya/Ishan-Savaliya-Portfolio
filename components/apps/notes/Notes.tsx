@@ -24,7 +24,7 @@ const PINNED: Note[] = [
     title: "What I'm building now",
     readonly: true,
     updatedAt: 0,
-    body: "Currently a Full-Stack Developer Intern at EMGAGE — shipping production apps with React.js, Spring Boot, Hibernate and SQL.\n\nWorking with CI/CD (Jenkins), AWS (EC2/S3), GitLab workflows, and AI integrations including MCP architecture.",
+    body: [c.profile.summary, ...(c.experience.find((e) => e.current)?.highlights ?? [])].join("\n\n"),
   },
   {
     id: "pin-stack",
@@ -36,30 +36,31 @@ const PINNED: Note[] = [
 ];
 
 export function Notes() {
-  const [userNotes, setUserNotes] = useState<Note[]>([]);
+  const [userNotes, setUserNotes] = useState<Note[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
   const [activeId, setActiveId] = useState<string>(PINNED[0].id);
-  const [loaded, setLoaded] = useState(false);
+  const previousNotes = useRef(userNotes);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Load from localStorage.
+  // Opening the pinned profile must never overwrite a visitor's saved notes.
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setUserNotes(JSON.parse(raw));
-    } catch {
-      /* ignore */
-    }
-    setLoaded(true);
-  }, []);
-
-  // Persist on change (debounced).
-  useEffect(() => {
-    if (!loaded) return;
+    if (previousNotes.current === userNotes) return;
+    previousNotes.current = userNotes;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(userNotes));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userNotes));
+      } catch {
+        // Keep edits in memory if the browser blocks storage.
+      }
     }, 300);
-  }, [userNotes, loaded]);
+  }, [userNotes]);
 
   const all = [...PINNED, ...userNotes];
   const active = all.find((n) => n.id === activeId) ?? PINNED[0];
@@ -88,8 +89,8 @@ export function Notes() {
   }
 
   return (
-    <div className="flex h-full bg-[#1e1c17]/30">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-white/8 bg-black/15">
+    <div className="flex h-full">
+      <aside className="flex w-52 shrink-0 flex-col border-r border-glass-border">
         <div className="flex items-center justify-between px-4 py-2">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-os-muted">
             Notes
@@ -102,43 +103,42 @@ export function Notes() {
             <Plus size={16} />
           </button>
         </div>
-        <div className="os-scroll flex-1 overflow-y-auto">
+        <div className="os-scroll flex-1 overflow-y-auto px-2">
           {all.map((n) => (
-            <button
+            <div
               key={n.id}
-              onClick={() => setActiveId(n.id)}
               className={cn(
-                "group flex w-full items-center justify-between border-b border-white/5 px-4 py-3 text-left",
-                activeId === n.id ? "bg-accent-yellow/15" : "hover:bg-white/5"
+                "group mb-1 flex w-full items-center justify-between rounded-xl",
+                activeId === n.id ? "bg-[color:var(--accent-pink)]/15" : "hover:bg-white/5"
               )}
             >
-              <div className="min-w-0">
+              <button
+                className="min-w-0 flex-1 px-3 py-3 text-left"
+                onClick={() => setActiveId(n.id)}
+                aria-pressed={activeId === n.id}
+              >
                 <div className="truncate text-sm font-medium">
                   {n.title || "Untitled"}
                 </div>
                 <div className="truncate text-xs text-os-muted">
                   {n.readonly ? "Pinned · Ishan" : n.body.slice(0, 32) || "No text"}
                 </div>
-              </div>
+              </button>
               {!n.readonly && (
-                <span
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    deleteNote(n.id);
-                  }}
-                  className="ml-2 hidden shrink-0 rounded p-1 text-os-muted hover:text-accent-red group-hover:block"
+                <button
+                  aria-label={`Delete ${n.title || "untitled note"}`}
+                  onClick={() => deleteNote(n.id)}
+                  className="mr-1 shrink-0 rounded p-1 text-os-muted opacity-60 hover:opacity-100"
                 >
                   <Trash2 size={14} />
-                </span>
+                </button>
               )}
-            </button>
+            </div>
           ))}
         </div>
       </aside>
 
-      <div className="selectable flex flex-1 flex-col p-8">
+      <div className="os-scroll selectable flex min-w-0 flex-1 flex-col overflow-y-auto p-5 @min-[680px]:p-8">
         {active.readonly ? (
           <>
             <h1 className="text-2xl font-semibold">{active.title}</h1>
@@ -152,6 +152,7 @@ export function Notes() {
             <input
               value={active.title}
               onChange={(e) => updateActive({ title: e.target.value })}
+              aria-label="Note title"
               placeholder="Title"
               className="bg-transparent text-2xl font-semibold outline-none placeholder:text-os-muted"
             />
@@ -161,8 +162,9 @@ export function Notes() {
             <textarea
               value={active.body}
               onChange={(e) => updateActive({ body: e.target.value })}
+              aria-label="Note contents"
               placeholder="Start typing…"
-              className="mt-4 flex-1 resize-none bg-transparent leading-relaxed text-os-fg/85 outline-none placeholder:text-os-muted"
+              className="mt-4 min-h-28 flex-1 resize-none bg-transparent leading-relaxed text-os-fg/85 outline-none placeholder:text-os-muted"
             />
           </>
         )}

@@ -1,46 +1,36 @@
+import type { BlogSummary, BlogPost } from "@/types/blog";
 import { SEED } from "@/lib/content/seed";
 
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.ishansavaliya.me";
+  (process.env.NEXT_PUBLIC_SITE_URL || "https://www.ishansavaliya.me").replace(/\/+$/, "");
 
 export const SITE_NAME = "Ishan Savaliya";
 
-/** Keyword set targeting name, role, stack, location and freelance intent. */
 export const KEYWORDS = [
-  "Ishan Savaliya",
-  "Ishan",
-  "Savaliya",
-  "Ishan Savaliya developer",
-  "Ishan Savaliya portfolio",
-  "Full Stack Developer",
-  "Full Stack Developer Surat",
-  "Full Stack Developer Gujarat",
-  "Full Stack Developer India",
-  "React developer",
-  "Next.js developer",
-  "Spring Boot developer",
-  "Java developer",
-  "Node.js developer",
-  "TypeScript developer",
-  "freelance web developer",
-  "hire full stack developer",
-  "freelance developer India",
-  "web developer Surat",
-  "software developer Gujarat",
-  "AI developer",
-  "remote full stack developer",
+  SITE_NAME,
+  SEED.profile.fullName,
+  SEED.profile.title,
+  "Full-stack developer",
+  "Surat, Gujarat",
+  "Java",
+  "Spring Boot",
+  "PostgreSQL",
+  "React",
+  "TypeScript",
+  "Next.js",
 ];
 
 const personSchema = {
   "@context": "https://schema.org",
   "@type": "Person",
-  name: SEED.profile.fullName,
-  alternateName: ["Ishan Savaliya", "Ishan", "Savaliya"],
+  "@id": `${SITE_URL}/#person`,
+  name: SITE_NAME,
+  alternateName: SEED.profile.fullName,
   jobTitle: SEED.profile.title,
   email: `mailto:${SEED.profile.email}`,
   telephone: SEED.profile.phone,
-  url: SITE_URL,
-  image: `${SITE_URL}${SEED.profile.avatarUrl}`,
+  url: `${SITE_URL}/about`,
+  image: `${SITE_URL}/brand/Ishan.jpeg`,
   address: {
     "@type": "PostalAddress",
     addressLocality: "Surat",
@@ -51,12 +41,12 @@ const personSchema = {
     "@type": "Organization",
     name: "EMGAGE",
   },
-  alumniOf: SEED.education.map((e) => ({
+  alumniOf: [...new Set(SEED.education.map((e) => e.institution))].map((name) => ({
     "@type": "EducationalOrganization",
-    name: e.institution,
+    name,
   })),
   knowsAbout: SEED.skills.flatMap((s) => s.skills.map((k) => k.name)),
-  sameAs: SEED.profile.socials.map((s) => s.url),
+  sameAs: SEED.profile.socials.filter((s) => s.label !== "Portfolio").map((s) => s.url),
   description: SEED.profile.summary,
 };
 
@@ -65,12 +55,16 @@ const websiteSchema = {
   "@type": "WebSite",
   name: SITE_NAME,
   url: SITE_URL,
-  potentialAction: {
-    "@type": "SearchAction",
-    target: `${SITE_URL}/blog?q={search_term_string}`,
-    "query-input": "required name=search_term_string",
-  },
+  publisher: { "@id": `${SITE_URL}/#person` },
 };
+
+export function postAuthor(post: Pick<BlogPost, "authorName" | "authorUrl">) {
+  if (!post.authorName || post.authorName === SITE_NAME) {
+    return { "@type": "Person", "@id": personSchema["@id"], name: SITE_NAME, url: personSchema.url };
+  }
+  const url = post.authorUrl && /^https?:\/\//i.test(post.authorUrl) ? post.authorUrl : undefined;
+  return { "@type": "Person", name: post.authorName, url };
+}
 
 export function personJsonLd() {
   return personSchema;
@@ -111,17 +105,19 @@ export function itemListJsonLd(
 }
 
 /** Blog schema for the blog index page. */
-export function blogJsonLd(posts: { title: string; slug: string }[]) {
+export function blogJsonLd(posts: BlogSummary[]) {
   return {
     "@context": "https://schema.org",
     "@type": "Blog",
     name: `${SITE_NAME} — Blog`,
     url: `${SITE_URL}/blog`,
-    author: { "@type": "Person", name: SITE_NAME, url: SITE_URL },
+    publisher: { "@id": personSchema["@id"] },
     blogPost: posts.map((p) => ({
       "@type": "BlogPosting",
       headline: p.title,
-      url: `${SITE_URL}/blog/${p.slug}`,
+      datePublished: p.publishedAt,
+      author: postAuthor(p),
+      url: `${SITE_URL}/blog/${encodeURIComponent(p.slug)}`,
     })),
   };
 }
@@ -130,7 +126,7 @@ export function JsonLd({ data }: { data: object }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
     />
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,10 +10,10 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { getContent } from "@/lib/content";
-import { allPosts } from "@/content/posts";
-import { useWindowStore } from "@/lib/store/useWindowStore";
 
 const c = getContent();
+
+interface BookmarkPost { title: string; path: string }
 
 interface Bookmark {
   label: string;
@@ -47,7 +47,28 @@ export function Browser() {
   const [path, setPath] = useState<string | null>(null);
   const [external, setExternal] = useState<string | null>(null);
   const [omnibox, setOmnibox] = useState("");
-  const openApp = useWindowStore((s) => s.openApp);
+  const [recent, setRecent] = useState<BookmarkPost[]>([]);
+
+  // Use the public feed so the OS never ships a stale copy of article bodies.
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadRecent() {
+      const response = await fetch("/rss.xml", { signal: controller.signal });
+      if (!response.ok) return;
+      const feed = new DOMParser().parseFromString(await response.text(), "application/xml");
+      const items = Array.from(feed.querySelectorAll("item")).slice(0, 3);
+      setRecent(items.flatMap((item) => {
+        const title = item.querySelector("title")?.textContent;
+        const link = item.querySelector("link")?.textContent;
+        if (!title || !link) return [];
+        const path = new URL(link, window.location.origin).pathname;
+        return path.startsWith("/blog/") ? [{ title, path }] : [];
+      }));
+    }
+    // The Blog shortcut is always available, including when the feed is offline.
+    loadRecent().catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   function navigate(input: string) {
     const q = input.trim();
@@ -80,9 +101,9 @@ export function Browser() {
       : "ishan://start";
 
   return (
-    <div className="relative flex h-full flex-col bg-[#1c1e26]">
+    <div className="relative flex h-full flex-col">
       {/* chrome */}
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-white/8 px-3">
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b border-glass-border px-3">
         <div className="flex gap-1 text-os-muted">
           <button
             onClick={goHome}
@@ -116,15 +137,16 @@ export function Browser() {
         >
           <Lock size={12} className="text-accent-green" />
           <input
-            value={external ? omnibox : ""}
+            aria-label="Search or enter a URL"
+            value={omnibox}
             onChange={(e) => setOmnibox(e.target.value)}
-            placeholder="Search Google or type a URL"
+            placeholder={path || "Search or type a URL"}
             className="selectable w-full bg-transparent outline-none placeholder:text-os-muted"
           />
         </form>
         {(path || external) && (
           <a
-            href={external ? omnibox : path!}
+            href={external ? new URLSearchParams(external.split("?")[1]).get("url") ?? "/" : path!}
             target="_blank"
             rel="noreferrer"
             className="rounded p-1 text-os-muted hover:bg-white/10"
@@ -155,11 +177,11 @@ export function Browser() {
         // Start page.
         <div className="os-scroll flex-1 overflow-y-auto p-8">
           <div className="mx-auto max-w-2xl">
-            <h1 className="mb-1 text-center text-2xl font-semibold">
+            <h1 className="mb-1 text-center text-3xl font-semibold tracking-tight">
               {c.profile.name}
             </h1>
             <p className="mb-8 text-center text-sm text-os-muted">
-              Browse my portfolio · find me across the web
+              {c.profile.title}
             </p>
 
             {/* internal pages — open in iframe */}
@@ -167,12 +189,12 @@ export function Browser() {
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-os-muted">
                 Portfolio
               </h2>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <div className="grid grid-cols-3 gap-2 @min-[780px]:grid-cols-6">
                 {INTERNAL.map((p) => (
                   <button
                     key={p.path}
-                    onClick={() => setPath(p.path)}
-                    className="rounded-lg bg-white/6 px-3 py-2 text-sm ring-1 ring-white/10 hover:bg-white/10"
+                    onClick={() => { setOmnibox(""); setPath(p.path); }}
+                    className="rounded-xl bg-white/5 px-2 py-3 text-sm ring-1 ring-glass-border hover:text-accent"
                   >
                     {p.label}
                   </button>
@@ -184,7 +206,7 @@ export function Browser() {
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-os-muted">
               Around the web
             </h2>
-            <div className="grid grid-cols-3 gap-4 sm:grid-cols-5">
+            <div className="grid grid-cols-3 gap-4 @min-[580px]:grid-cols-5">
               {EXTERNAL.map((b) => (
                 <a
                   key={b.label}
@@ -204,40 +226,24 @@ export function Browser() {
               ))}
             </div>
 
-            {/* blog */}
-            <div className="mb-3 mt-8 flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-os-muted">
-                From the blog
-              </h2>
-              <button
-                onClick={() => openApp("write-blog")}
-                className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-white hover:opacity-90"
-              >
-                ✍️ Write a post
-              </button>
-            </div>
-            <div className="space-y-2">
-              {allPosts().map((p) => (
-                <button
-                  key={p.slug}
-                  onClick={() => setPath(`/blog/${p.slug}`)}
-                  className="flex w-full items-center gap-3 rounded-xl bg-white/5 p-3 text-left ring-1 ring-white/10 transition hover:bg-white/8"
-                >
-                  <span
-                    className="h-10 w-10 shrink-0 rounded-lg"
-                    style={{ background: p.coverGradient }}
-                  />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium">
-                      {p.title}
-                    </span>
-                    <span className="block text-xs text-os-muted">
-                      {p.category} · {p.readingTime} min read
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
+            {/* Public blog shortcuts are read-only. */}
+            {recent.length > 0 && (
+              <section className="mt-8">
+                <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-os-muted">
+                  AI &amp; Technology News
+                </h2>
+                {recent.map((post) => (
+                  <button
+                    key={post.path}
+                    onClick={() => { setOmnibox(""); setPath(post.path); }}
+                    className="flex w-full items-center justify-between gap-4 border-t border-glass-border py-3 text-left text-sm hover:text-accent"
+                  >
+                    {post.title}
+                    <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
+                  </button>
+                ))}
+              </section>
+            )}
           </div>
         </div>
       )}

@@ -7,8 +7,8 @@ const c = getContent();
 
 export function Resume() {
   return (
-    <div className="flex h-full flex-col bg-[#2a2a2a]">
-      <div className="flex shrink-0 items-center justify-between border-b border-white/8 px-4 py-2">
+    <div className="flex h-full flex-col bg-[var(--surface)]">
+      <div className="flex shrink-0 items-center justify-between flex-wrap gap-2 border-b border-glass-border px-4 py-3">
         <span className="text-sm font-medium">
           {c.profile.name} — Resume
         </span>
@@ -17,14 +17,14 @@ export function Resume() {
             href={c.profile.resumeUrl}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs hover:bg-white/15"
+            className="flex items-center gap-1.5 rounded-full bg-white/8 px-3 py-1.5 text-xs hover:bg-white/15"
           >
             <ExternalLink size={13} /> Open
           </a>
           <a
             href={c.profile.resumeUrl}
             download
-            className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+            className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
           >
             <Download size={13} /> Download
           </a>
@@ -33,7 +33,8 @@ export function Resume() {
       <object
         data={`${c.profile.resumeUrl}#toolbar=0`}
         type="application/pdf"
-        className="flex-1"
+        aria-label="Résumé preview"
+        className="min-h-0 w-full flex-1"
       >
         <div className="flex h-full items-center justify-center p-8 text-center text-os-muted">
           <div>

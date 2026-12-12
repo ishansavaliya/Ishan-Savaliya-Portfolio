@@ -1,3 +1,4 @@
+import styles from "../Admin.module.css";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { setAnnouncement, deleteAnnouncement, toggleAnnouncement } from "../actions";
 import { Trash2 } from "lucide-react";
@@ -36,7 +37,7 @@ export default async function AnnouncementsPage() {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div className={styles.collection}>
       <h1 className="text-2xl font-semibold">Announcements</h1>
       <p className="mt-1 text-os-muted">
         Post a status banner (e.g. “Available for freelance”). The active one
@@ -45,7 +46,7 @@ export default async function AnnouncementsPage() {
 
       <form action={create} className="mt-5 flex gap-2">
         <input
-          name="message"
+          name="message" aria-label="Announcement text" required
           placeholder="New announcement…"
           className="flex-1 rounded-lg bg-white/6 px-3 py-2.5 outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-accent"
         />
@@ -60,7 +61,7 @@ export default async function AnnouncementsPage() {
             key={a.id}
             className="flex items-center justify-between gap-3 rounded-lg bg-white/5 px-4 py-3 ring-1 ring-white/10"
           >
-            <span className="min-w-0 flex-1 truncate">{a.message}</span>
+            <span className="min-w-0 flex-1">{a.message}</span>
             <div className="flex shrink-0 items-center gap-2">
               <form action={toggle}>
                 <input type="hidden" name="id" value={a.id} />
@@ -72,7 +73,7 @@ export default async function AnnouncementsPage() {
                       : "bg-white/8 text-os-muted hover:bg-white/14"
                   }`}
                 >
-                  {a.active ? "Active" : "Inactive"}
+                  {a.active ? "Hide banner" : "Show banner"}
                 </button>
               </form>
               <form action={remove}>

@@ -70,9 +70,10 @@ export function AIAssistant() {
         const { done, value } = await reader.read();
         if (done) break;
         acc += decoder.decode(value, { stream: true });
+        const text = acc;
         setMessages((m) => {
           const next = [...m];
-          next[next.length - 1] = { role: "model", text: acc };
+          next[next.length - 1] = { role: "model", text };
           return next;
         });
       }
@@ -91,9 +92,9 @@ export function AIAssistant() {
   }
 
   return (
-    <div className="flex h-full flex-col bg-gradient-to-b from-[#1a1330]/40 to-transparent">
+    <div className="flex h-full flex-col bg-gradient-to-b from-blue-500/10 to-transparent">
       {/* header */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-white/8 px-4 py-3">
+      <div className="flex shrink-0 items-center gap-2 border-b border-glass-border px-4 py-3">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#b06bff] to-[#6a2bd6]">
           <Sparkles size={16} className="text-white" />
         </span>
@@ -113,7 +114,7 @@ export function AIAssistant() {
             className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${
+              className={`max-w-[86%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2 text-[14px] leading-relaxed ${
                 m.role === "user"
                   ? "rounded-br-md bg-accent text-white"
                   : "rounded-bl-md bg-white/8 text-os-fg/90"
@@ -131,7 +132,7 @@ export function AIAssistant() {
 
       {/* suggestions */}
       {messages.length <= 1 && (
-        <div className="flex flex-wrap gap-2 px-4 pb-2">
+        <div className="os-scroll flex max-h-[35%] flex-wrap gap-2 overflow-y-auto px-4 py-2">
           {SUGGESTIONS.map((s) => (
             <button
               key={s}
@@ -145,13 +146,14 @@ export function AIAssistant() {
       )}
 
       {/* input */}
-      <div className="flex shrink-0 items-center gap-2 border-t border-white/8 p-3">
+      <div className="flex shrink-0 items-center gap-2 border-t border-glass-border p-3">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send(input)}
+          aria-label="Ask Ishan AI"
           placeholder="Ask about Ishan…"
-          className="selectable flex-1 rounded-full bg-white/8 px-4 py-2.5 text-[14px] outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-accent placeholder:text-os-muted"
+          className="selectable min-w-0 flex-1 rounded-full bg-white/8 px-4 py-2.5 text-[14px] outline-none ring-1 ring-white/10 focus:ring-2 focus:ring-accent placeholder:text-os-muted"
         />
         <button
           onClick={() => send(input)}

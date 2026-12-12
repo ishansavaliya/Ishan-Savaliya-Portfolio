@@ -1,3 +1,4 @@
+import styles from "../Admin.module.css";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { markMessageRead, deleteMessage } from "../actions";
 import { Mail, Trash2, Check } from "lucide-react";
@@ -23,7 +24,7 @@ export default async function MessagesPage() {
   const messages = (data ?? []) as Message[];
 
   return (
-    <div>
+    <div className={styles.collection}>
       <h1 className="text-2xl font-semibold">Messages</h1>
       <p className="mt-1 text-os-muted">
         Contact-form inquiries, newest first.
@@ -38,7 +39,7 @@ export default async function MessagesPage() {
         <div className="mt-6 space-y-3">
           {messages.map((m) => (
             <div
-              key={m.id}
+              key={m.id} id={`message-${m.id}`}
               className={`rounded-xl p-4 ring-1 ring-white/10 ${
                 m.read ? "bg-white/4" : "bg-accent/8"
               }`}
@@ -75,7 +76,7 @@ export default async function MessagesPage() {
                   <form action={markMessageRead.bind(null, m.id, !m.read)}>
                     <button
                       className="rounded-lg p-2 text-os-muted hover:bg-white/10"
-                      title={m.read ? "Mark unread" : "Mark read"}
+                      aria-label={m.read ? "Mark unread" : "Mark read"}
                     >
                       <Check size={16} className={m.read ? "" : "text-accent"} />
                     </button>
@@ -83,7 +84,7 @@ export default async function MessagesPage() {
                   <form action={deleteMessage.bind(null, m.id)}>
                     <button
                       className="rounded-lg p-2 text-os-muted hover:bg-white/10 hover:text-accent-red"
-                      title="Delete"
+                      aria-label={`Delete message from ${m.name}`}
                     >
                       <Trash2 size={16} />
                     </button>

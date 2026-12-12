@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
-import { KEYWORDS } from "@/lib/seo";
+import { KEYWORDS, SITE_URL } from "@/lib/seo";
 import { themeInitScript } from "@/components/theme/ThemeProvider";
 
 const inter = Inter({
@@ -11,6 +11,7 @@ const inter = Inter({
 });
 
 const jetbrainsMono = JetBrains_Mono({
+  preload: false,
   variable: "--font-mono-stack",
   subsets: ["latin"],
   display: "swap",
@@ -22,17 +23,11 @@ const bricolage = Bricolage_Grotesque({
   display: "swap",
 });
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.ishansavaliya.me";
-
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: {
-    default: "Ishan Savaliya — Ishan OS",
-    template: "%s · Ishan OS",
-  },
+  title: "Ishan Savaliya — Software Development Engineer",
   description:
-    "Ishan Savaliya's portfolio reimagined as a macOS-style developer operating system — projects, experience, blog, terminal and more.",
+    "Ishan Savaliya is a software development engineer based in Surat, India. Read his technical articles and explore his projects and experience.",
   keywords: KEYWORDS,
   authors: [{ name: "Ishan Savaliya", url: SITE_URL }],
   creator: "Ishan Savaliya",
@@ -52,16 +47,16 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: SITE_URL,
-    title: "Ishan Savaliya — Ishan OS",
+    title: "Ishan Savaliya — Software Development Engineer",
     description:
-      "A macOS-style developer operating system portfolio by Ishan Savaliya.",
-    siteName: "Ishan OS",
+      "Software projects, experience and engineering articles by Ishan Savaliya.",
+    siteName: "Ishan Savaliya",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ishan Savaliya — Ishan OS",
+    title: "Ishan Savaliya — Software Development Engineer",
     description:
-      "A macOS-style developer operating system portfolio by Ishan Savaliya.",
+      "Software projects, experience and engineering articles by Ishan Savaliya.",
   },
 };
 
@@ -69,8 +64,6 @@ export const viewport: Viewport = {
   themeColor: "#0b0d12",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({
@@ -85,6 +78,7 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable} ${bricolage.variable} h-full antialiased`}
     >
       <head>
+        <link rel="alternate" type="application/rss+xml" title="Ishan Savaliya — Blog" href="/rss.xml" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="h-full">{children}</body>

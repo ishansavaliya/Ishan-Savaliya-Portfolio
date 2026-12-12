@@ -1,5 +1,6 @@
 "use client";
 
+import { ProjectIcon, Technology } from "@/components/shared/PortfolioIcons";
 import Image from "next/image";
 import {
   GitHub,
@@ -26,7 +27,7 @@ const levelWidth: Record<string, string> = {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-4 text-2xl font-semibold tracking-tight text-os-fg">
+    <h2 className="mb-5 border-b border-glass-border pb-3 text-3xl font-semibold tracking-tight text-os-fg">
       {children}
     </h2>
   );
@@ -34,7 +35,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-md bg-white/8 px-2 py-0.5 text-[11px] text-os-fg/80 ring-1 ring-white/10">
+    <span className="rounded-lg bg-white/8 px-2 py-1 text-xs text-os-fg/80 ring-1 ring-white/10">
       {children}
     </span>
   );
@@ -42,8 +43,8 @@ function Tag({ children }: { children: React.ReactNode }) {
 
 export function AboutSection() {
   return (
-    <div className="selectable">
-      <div className="mb-6 flex items-center gap-5">
+    <div className="selectable [overflow-wrap:anywhere]">
+      <div className="mb-5 flex flex-wrap items-center gap-4 rounded-2xl bg-white/5 p-4 ring-1 ring-glass-border">
         <Image
           src={c.profile.avatarUrl}
           alt={c.profile.name}
@@ -52,7 +53,7 @@ export function AboutSection() {
           className="h-22 w-22 rounded-2xl object-cover ring-1 ring-white/15"
         />
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">{c.profile.name}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{c.profile.name}</h1>
           <p className="text-accent-pink">{c.profile.title}</p>
           <p className="mt-1 flex items-center gap-1 text-sm text-os-muted">
             <MapPin size={13} /> {c.profile.location}
@@ -75,16 +76,16 @@ export function AboutSection() {
 
 export function ExperienceSection() {
   return (
-    <div className="selectable">
+    <div className="selectable [overflow-wrap:anywhere]">
       <SectionTitle>Experience</SectionTitle>
-      <div className="space-y-6 border-l border-white/12 pl-6">
+      <div className="space-y-6 border-l border-glass-border pl-6">
         {c.experience.map((e) => (
           <div key={e.id} className="relative">
             <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full bg-accent ring-4 ring-[var(--glass-bg)]" />
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-lg font-semibold">{e.role}</h3>
-              <span className="text-sm text-os-muted">
-                {e.start} – {e.end}
+              <span className="text-xs text-os-muted">
+                {e.start === e.end ? e.start : `${e.start} – ${e.end}`}
               </span>
             </div>
             <p className="mb-2 text-accent-pink">
@@ -100,7 +101,7 @@ export function ExperienceSection() {
             </ul>
             <div className="flex flex-wrap gap-1.5">
               {e.stack.map((s) => (
-                <Tag key={s}>{s}</Tag>
+                <Tag key={s}><Technology name={s} /></Tag>
               ))}
             </div>
           </div>
@@ -117,7 +118,7 @@ export function ProjectsSection() {
     { key: "data-science", label: "Data Science & ML" },
   ] as const;
   return (
-    <div className="selectable">
+    <div className="selectable [overflow-wrap:anywhere]">
       <SectionTitle>Projects</SectionTitle>
       <div className="space-y-7">
         {cats.map((cat) => {
@@ -128,14 +129,14 @@ export function ProjectsSection() {
               <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-os-muted">
                 {cat.label}
               </h3>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @min-[550px]:grid-cols-2">
                 {list.map((p) => (
                   <div
                     key={p.id}
                     className="rounded-xl bg-white/5 p-4 ring-1 ring-white/10 transition hover:bg-white/8"
                   >
-                    <div className="mb-1 flex items-center justify-between">
-                      <h4 className="font-semibold">{p.name}</h4>
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="flex items-center gap-2 font-semibold"><ProjectIcon id={p.id} size={18} />{p.name}</h4>
                       <div className="flex gap-2 text-os-muted">
                         {p.github && (
                           <a href={p.github} target="_blank" rel="noreferrer" aria-label="GitHub">
@@ -154,7 +155,7 @@ export function ProjectsSection() {
                       {p.description}
                     </p>
                     {p.metrics && p.metrics.length > 0 && (
-                      <div className="mb-3 flex gap-3">
+                      <div className="mb-3 flex flex-wrap gap-3">
                         {p.metrics.map((m) => (
                           <div key={m.label}>
                             <div className="text-base font-bold text-accent">
@@ -169,7 +170,7 @@ export function ProjectsSection() {
                     )}
                     <div className="flex flex-wrap gap-1.5">
                       {p.stack.map((s) => (
-                        <Tag key={s}>{s}</Tag>
+                        <Tag key={s}><Technology name={s} /></Tag>
                       ))}
                     </div>
                   </div>
@@ -185,9 +186,9 @@ export function ProjectsSection() {
 
 export function SkillsSection() {
   return (
-    <div className="selectable">
+    <div className="selectable [overflow-wrap:anywhere]">
       <SectionTitle>Skills</SectionTitle>
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6 @min-[550px]:grid-cols-2">
         {c.skills.map((cat) => (
           <div key={cat.id}>
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-os-muted">
@@ -196,13 +197,13 @@ export function SkillsSection() {
             <div className="space-y-2.5">
               {cat.skills.map((s) => (
                 <div key={s.name}>
-                  <div className="mb-1 flex justify-between text-[13px]">
-                    <span>{s.name}</span>
+                  <div className="mb-1 flex flex-wrap justify-between gap-1 text-[13px]">
+                    <Technology name={s.name} />
                     <span className="text-os-muted">{s.level}</span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-accent to-accent-pink"
+                      className="h-full rounded-full bg-gradient-to-r from-accent to-[var(--sky)]"
                       style={{ width: levelWidth[s.level] }}
                     />
                   </div>
@@ -218,7 +219,7 @@ export function SkillsSection() {
 
 export function EducationSection() {
   return (
-    <div className="selectable">
+    <div className="selectable [overflow-wrap:anywhere]">
       <SectionTitle>Education</SectionTitle>
       <div className="space-y-4">
         {c.education.map((e) => (
@@ -243,7 +244,7 @@ export function EducationSection() {
 
 export function CertificationsSection() {
   return (
-    <div className="selectable">
+    <div className="selectable [overflow-wrap:anywhere]">
       <SectionTitle>Certifications</SectionTitle>
       <div className="space-y-3">
         {c.certifications.map((cert) => (
@@ -269,7 +270,7 @@ export function CertificationsSection() {
 
 export function AchievementsSection() {
   return (
-    <div className="selectable">
+    <div className="selectable [overflow-wrap:anywhere]">
       <SectionTitle>Achievements</SectionTitle>
       <div className="space-y-3">
         {c.achievements.map((a) => (
@@ -288,7 +289,7 @@ export function AchievementsSection() {
 
 export function TestimonialsSection() {
   return (
-    <div className="selectable">
+    <div className="selectable [overflow-wrap:anywhere]">
       <SectionTitle>Testimonials</SectionTitle>
       <div className="space-y-4">
         {c.testimonials.map((t) => (
@@ -313,7 +314,7 @@ export function TestimonialsSection() {
 export function ContactSection() {
   const openApp = useWindowStore((s) => s.openApp);
   return (
-    <div className="selectable">
+    <div className="selectable [overflow-wrap:anywhere]">
       <SectionTitle>Contact</SectionTitle>
       <div className="space-y-3">
         <a

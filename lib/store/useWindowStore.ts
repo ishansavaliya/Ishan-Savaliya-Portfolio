@@ -4,7 +4,7 @@ import { create } from "zustand";
 import type { AppId, WindowInstance } from "@/types/os";
 import { getApp } from "@/lib/apps/registry";
 
-const TOP_BAR_HEIGHT = 28;
+const TOP_BAR_HEIGHT = 36;
 const DOCK_RESERVE = 96;
 
 let idCounter = 0;
@@ -15,6 +15,7 @@ function nextId() {
 
 interface WindowState {
   windows: WindowInstance[];
+  fitWindows: () => void;
   topZ: number;
   /** Open an app: focuses an existing window, or creates a new one. */
   openApp: (appId: AppId) => void;
@@ -30,24 +31,32 @@ interface WindowState {
   ) => void;
 }
 
-let openCounter = 0;
+type Geometry = Pick<WindowInstance, "x" | "y" | "width" | "height">;
 
-/** Cascade new windows down-right from a centered start so none bury each other. */
-function cascadePosition(width: number, height: number) {
-  const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
-  const vh = typeof window !== "undefined" ? window.innerHeight : 900;
-  const step = openCounter % 7;
-  openCounter += 1;
-  const baseX = Math.max(40, (vw - width) / 2 - 120);
-  const baseY = Math.max(TOP_BAR_HEIGHT + 20, (vh - height) / 2 - 80);
-  const x = Math.min(baseX + step * 40, vw - width - 20);
-  const y = Math.min(baseY + step * 36, vh - height - 110);
-  return { x: Math.max(20, x), y: Math.max(TOP_BAR_HEIGHT + 8, y) };
+function workspace(): Geometry {
+  const width = typeof window === "undefined" ? 1440 : window.innerWidth;
+  const height = typeof window === "undefined" ? 900 : window.innerHeight;
+  return { x: 0, y: TOP_BAR_HEIGHT, width, height: Math.max(1, height - TOP_BAR_HEIGHT - DOCK_RESERVE) };
+}
+
+function fit(rect: Geometry): Geometry {
+  const area = workspace();
+  const width = Math.min(rect.width, area.width);
+  const height = Math.min(rect.height, area.height);
+  return {
+    width, height,
+    x: Math.max(0, Math.min(rect.x, area.width - width)),
+    y: Math.max(area.y, Math.min(rect.y, area.y + area.height - height)),
+  };
 }
 
 export const useWindowStore = create<WindowState>((set, get) => ({
   windows: [],
   topZ: 1,
+
+  fitWindows: () => set(({ windows }) => ({
+    windows: windows.map(w => ({ ...w, ...(w.maximized ? workspace() : fit(w)) })),
+  })),
 
   openApp: (appId) => {
     const { windows, topZ } = get();
@@ -67,8 +76,13 @@ export const useWindowStore = create<WindowState>((set, get) => ({
     const def = getApp(appId);
     if (!def) return;
 
-    const { width, height } = def.defaultSize;
-    const { x, y } = cascadePosition(width, height);
+    const area = workspace();
+    const offset = (windows.length % 5) * 24;
+    const { x, y, width, height } = fit({
+      ...def.defaultSize,
+      x: (area.width - def.defaultSize.width) / 2 + offset,
+      y: area.y + (area.height - def.defaultSize.height) / 2 + offset,
+    });
     const z = topZ + 1;
 
     set({
@@ -96,6 +110,7 @@ export const useWindowStore = create<WindowState>((set, get) => ({
 
   focusWindow: (id) =>
     set((s) => {
+      if (s.windows.some(w => w.id === id && w.z === s.topZ)) return s;
       const z = s.topZ + 1;
       return {
         topZ: z,
@@ -123,13 +138,11 @@ export const useWindowStore = create<WindowState>((set, get) => ({
 
   toggleMaximize: (id) =>
     set((s) => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
       return {
         windows: s.windows.map((w) => {
           if (w.id !== id) return w;
           if (w.maximized && w.prevGeometry) {
-            return { ...w, maximized: false, ...w.prevGeometry };
+            return { ...w, maximized: false, ...fit(w.prevGeometry) };
           }
           return {
             ...w,
@@ -140,10 +153,7 @@ export const useWindowStore = create<WindowState>((set, get) => ({
               width: w.width,
               height: w.height,
             },
-            x: 0,
-            y: TOP_BAR_HEIGHT,
-            width: vw,
-            height: vh - TOP_BAR_HEIGHT - DOCK_RESERVE,
+            ...workspace(),
           };
         }),
       };
@@ -151,12 +161,12 @@ export const useWindowStore = create<WindowState>((set, get) => ({
 
   moveWindow: (id, x, y) =>
     set((s) => ({
-      windows: s.windows.map((w) => (w.id === id ? { ...w, x, y } : w)),
+      windows: s.windows.map((w) => (w.id === id ? { ...w, ...fit({ ...w, x, y }) } : w)),
     })),
 
   resizeWindow: (id, geom) =>
     set((s) => ({
-      windows: s.windows.map((w) => (w.id === id ? { ...w, ...geom } : w)),
+      windows: s.windows.map((w) => (w.id === id ? { ...w, ...fit(geom) } : w)),
     })),
 }));
 

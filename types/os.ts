@@ -11,7 +11,6 @@ export type AppId =
   | "notes"
   | "settings"
   | "resume"
-  | "write-blog"
   | "launchpad";
 
 /** Metadata that describes a registered application. */

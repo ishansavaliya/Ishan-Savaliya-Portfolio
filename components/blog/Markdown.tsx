@@ -1,4 +1,10 @@
-import { Fragment } from "react";
+export function articleOutline(source: string) {
+  return parseBlocks(source).flatMap((block, index) =>
+    block.type === "h2" || block.type === "h3"
+      ? [{ id: "section-" + index, level: block.type, label: block.text.replace(/[*_\x60]/g, "") }]
+      : []
+  );
+}
 
 /**
  * Minimal, dependency-free Markdown renderer for blog bodies.
@@ -10,7 +16,7 @@ export function Markdown({ source }: { source: string }) {
   return (
     <div className="space-y-4">
       {blocks.map((b, i) => (
-        <Block key={i} block={b} />
+        <Block key={i} index={i} block={b} />
       ))}
     </div>
   );
@@ -110,7 +116,7 @@ function inline(text: string) {
   let key = 0;
   while ((m = regex.exec(text))) {
     if (m.index > last) parts.push(text.slice(last, m.index));
-    if (m[1] && m[2]) {
+    if (m[1] && m[2] && /^(https?:\/\/|\/(?!\/)|#|mailto:)/i.test(m[2])) {
       parts.push(
         <a
           key={key++}
@@ -135,24 +141,24 @@ function inline(text: string) {
           {m[6]}
         </code>
       );
-    }
+    } else if (m[1]) parts.push(m[1]);
     last = regex.lastIndex;
   }
   if (last < text.length) parts.push(text.slice(last));
   return <>{parts}</>;
 }
 
-function Block({ block }: { block: Block }) {
+function Block({ block, index }: { block: Block; index: number }) {
   switch (block.type) {
     case "h2":
       return (
-        <h2 className="mt-8 text-2xl font-bold tracking-tight text-os-fg">
+        <h2 id={"section-" + index} className="mt-8 text-2xl font-bold tracking-tight text-os-fg">
           {inline(block.text)}
         </h2>
       );
     case "h3":
       return (
-        <h3 className="mt-6 text-xl font-semibold tracking-tight text-os-fg">
+        <h3 id={"section-" + index} className="mt-6 text-xl font-semibold tracking-tight text-os-fg">
           {inline(block.text)}
         </h3>
       );
