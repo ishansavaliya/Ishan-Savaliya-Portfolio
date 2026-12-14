@@ -64,25 +64,170 @@ function parseResearch(value: unknown): Research | undefined {
   }
 }
 
+type DraftReview = { draft: ReviewedDraft; warning?: string } | { error: string };
+
+function validateDraft(value: unknown): DraftReview {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { error: "Paste one JSON object containing your article." };
+  }
+  const { title, slug, excerpt, body, tags, readingTime, coverBrief, research } = value as ReviewedDraft;
+  const errors: string[] = [];
+  const valid = (item: unknown, max: number) =>
+    typeof item === "string" && !!item.trim() && item.length <= max;
+  for (const [key, max] of Object.entries({ title: 160, excerpt: 300, body: 40000, coverBrief: 1000 })) {
+    if (!valid((value as Record<string, unknown>)[key], max)) {
+      errors.push(`Provide ${key} as nonempty text up to ${max.toLocaleString("en-US")} characters.`);
+    }
+  }
+  if (!valid(slug, 160) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    errors.push("Use a slug up to 160 characters with lowercase letters, numbers and single hyphens.");
+  }
+  if (!Number.isInteger(readingTime) || readingTime < 1 || readingTime > 120) {
+    errors.push("Set readingTime to a whole number from 1 to 120.");
+  }
+  if (!Array.isArray(tags) || !tags.length || tags.length > 6
+    || tags.some(tag => !valid(tag, 60) || tag.includes(","))
+    || new Set(tags).size !== tags.length || tags.join(", ").length > 200) {
+    errors.push("Use 1–6 unique, nonempty tags without commas, up to 60 characters each and 200 total.");
+  }
+  if (errors.length) return { error: errors.join(" ") };
+  const draft: ReviewedDraft = { title, slug, excerpt, body, tags, readingTime, coverBrief };
+  const details = parseResearch(research);
+  if (details) draft.research = details;
+  return { draft };
+}
+
+function stripFence(text: string) {
+  return text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+}
+
 export function parseDraft(text: string): ReviewedDraft | null {
   if (text.length > 60000) return null;
   try {
-    const { title, slug, excerpt, body, tags, readingTime, coverBrief, research } = JSON.parse(
-      text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")
-    );
-    const valid = (value: unknown, max: number) =>
-      typeof value === "string" && value.trim().length > 0 && value.length <= max;
-    if (!valid(title, 160) || !valid(slug, 160) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
-      || !valid(excerpt, 300) || !valid(body, 40000) || !valid(coverBrief, 1000)
-      || !Number.isInteger(readingTime) || readingTime < 1 || readingTime > 120
-      || !Array.isArray(tags) || !tags.length || tags.length > 6
-      || tags.some(tag => !valid(tag, 60) || tag.includes(","))
-      || new Set(tags).size !== tags.length || tags.join(", ").length > 200) return null;
-    const draft: ReviewedDraft = { title, slug, excerpt, body, tags, readingTime, coverBrief };
-    const details = parseResearch(research);
-    if (details) draft.research = details;
-    return draft;
+    const result = validateDraft(JSON.parse(stripFence(text)));
+    return "draft" in result ? result.draft : null;
   } catch {
     return null;
   }
+}
+
+// Only run after JSON.parse fails. Treat separators as syntax only outside quoted text.
+function repairPaste(source: string): { output: string; closedBody: boolean } | { error: string } {
+  if (/&(?:quot|#34|#x22);(?:research|title|body|slug|excerpt)&/i.test(source)) {
+    source = source.replace(/&(?:quot|#34|#x22);/gi, '"');
+  }
+  source = source.replace(/\r\n?/g, "\n");
+  const gap = /[^\S\n]+|\u200b|&(?:nbsp|#(?:32|160|x20|xa0));/iy;
+  function skipSpace(index: number, sameLine = false) {
+    while (index < source.length) {
+      gap.lastIndex = index;
+      if (gap.test(source)) index = gap.lastIndex;
+      else if (!sameLine && source[index] === "\n") index++;
+      else break;
+    }
+    return index;
+  }
+
+  let output = "";
+  let quote = "";
+  let body = false;
+  let closedBody = false;
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (quote) {
+      if (char === "\\" && i + 1 < source.length) {
+        const next = source[++i];
+        output += "()[]'".includes(next) ? next : char + next;
+      } else if (char === quote && body && !/^[,} "'“]/.test(source.slice(skipSpace(i + 1)))) {
+        // Quotes in prose and inline code can arrive without JSON escaping.
+        output += char === '"' ? '\\"' : char;
+      } else if (char === quote) {
+        quote = "";
+        output += '"';
+      } else if (char === "\n" && body && /^"tags"\s*:\s*\[/.test(source.slice(skipSpace(i + 1, true)))) {
+        // Recover only at a recognizable field boundary, never invent an article ending.
+        output += '",';
+        quote = "";
+        closedBody = true;
+      } else if (char === "\n" || char === "\t" || char === '"') {
+        output += JSON.stringify(char).slice(1, -1);
+      } else {
+        output += char;
+      }
+      continue;
+    }
+    const next = skipSpace(i);
+    if (next !== i) {
+      output += source.slice(i, next).includes("\n") ? "\n" : " ";
+      i = next - 1;
+    } else if (char === '"' || char === "“" || char === "'") {
+      const prefix = output.slice(-12).trimEnd();
+      if (/["}\]\d]$/.test(prefix) && /^["“']\w+["”']\s*:/.test(source.slice(i))) output += ",";
+      body = /"body"\s*:$/.test(prefix);
+      quote = char === "“" ? "”" : char;
+      output += '"';
+    } else if (char === ":" && source[skipSpace(i + 1)] === ":") {
+      const line = source.slice(0, i).split("\n").length;
+      return { error: "Remove the extra colon on line " + line + " of the JSON object." };
+    } else if (char !== "," || !/[\]}]/.test(source[skipSpace(i + 1)])) {
+      output += char;
+    }
+  }
+  return { output, closedBody };
+}
+
+function syntaxError(error: unknown) {
+  const message = error instanceof SyntaxError ? error.message : "";
+  const location = message.match(/line \d+ column \d+|position \d+/i)?.[0];
+  const where = location ? " near " + location : "";
+  return { error: "Invalid JSON" + where + ". Paste one object and check quotes, commas and closing brackets." };
+}
+
+export function reviewDraft(text: string): DraftReview {
+  if (text.length > 60000) return { error: "Shorten the response to 60,000 characters or fewer." };
+  if (!text.trim()) return { error: "Paste a JSON response first." };
+  let source = stripFence(text);
+  let warning = "";
+  let value: unknown;
+  try {
+    value = JSON.parse(source);
+    if (typeof value === "string") {
+      source = stripFence(value);
+      value = JSON.parse(source);
+    }
+  } catch {
+    const start = source.indexOf("{");
+    const end = source.lastIndexOf("}");
+    if (start < 0 || end < start || /[\[\]}]/.test(source.slice(0, start)) || /[[\]{]/.test(source.slice(end + 1))) {
+      return { error: "The response looks incomplete. Paste one JSON object with its opening and closing braces." };
+    }
+    const repaired = repairPaste(source.slice(start, end + 1));
+    if ("error" in repaired) return repaired;
+    try {
+      value = JSON.parse(repaired.output);
+    } catch (error) {
+      return syntaxError(error);
+    }
+    warning = repaired.closedBody
+      ? "Recovered the body before tags. The article may be incomplete. Check the ending and links before applying."
+      : "Repaired the pasted formatting. Check the article and links before applying.";
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const fields = value as Record<string, unknown>;
+    const { slug, tags, readingTime, body } = fields;
+    if (typeof slug === "string") fields.slug = slug.trim().toLowerCase().replace(/[\s_]+/g, "-");
+    if (typeof tags === "string") fields.tags = tags.split(",").map(tag => tag.trim());
+    if (typeof readingTime === "string" && /^\d+\s*(?:min(?:ute)?s?)?$/i.test(readingTime.trim())) {
+      fields.readingTime = parseInt(readingTime, 10);
+    }
+    if (warning && typeof body === "string") {
+      fields.body = body.replace(/\]\(\[(https?:\/\/[^\s()[\]]+)\]\(\1\)(?:\)|$)/g, "]($1)");
+    }
+    if (!warning && (slug !== fields.slug || tags !== fields.tags || readingTime !== fields.readingTime)) {
+      warning = "Normalized the draft fields. Check the slug, tags and reading time before applying.";
+    }
+  }
+  const result = validateDraft(value);
+  if ("draft" in result && warning) result.warning = warning;
+  return result;
 }

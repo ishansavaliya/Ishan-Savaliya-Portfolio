@@ -17,7 +17,7 @@ import {
 } from "./validation";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { CopyPrompt } from "./PostActions";
-import { parseDraft, type ReviewedDraft, type Research } from "./draft";
+import { reviewDraft, type ReviewedDraft, type Research } from "./draft";
 import { generateDraft } from "./generate";
 import styles from "../Admin.module.css";
 import { Markdown } from "@/components/blog/Markdown";
@@ -431,14 +431,10 @@ function DraftTools({ onApply }: { onApply: (draft: ReviewedDraft) => void }) {
   }, []);
 
   function review(text: string) {
-    if (text.length > 60000) return setFeedback("The response exceeds 60,000 characters. Shorten it and retry.");
-    const parsed = parseDraft(text);
-    if (!parsed) {
-      setFeedback("Could not import this response. Check the JSON fields, lowercase slug, six-tag limit and 1,000-character cover prompt limit.");
-      return;
-    }
-    setSuggestion(parsed);
-    setFeedback("");
+    const result = reviewDraft(text);
+    if ("error" in result) return setFeedback(result.error);
+    setSuggestion(result.draft);
+    setFeedback(result.warning ?? "");
   }
 
   async function importFile(event: React.ChangeEvent<HTMLInputElement>) {
@@ -516,7 +512,7 @@ function DraftTools({ onApply }: { onApply: (draft: ReviewedDraft) => void }) {
           <details>
             <summary>Paste a response from another AI</summary>
             <textarea className={field} aria-label="JSON response" placeholder="Paste the JSON response"
-              value={manual} rows={5} maxLength={60000} onChange={e => setManual(e.target.value)} />
+              value={manual} rows={5} onChange={e => { setManual(e.target.value); setFeedback(""); }} />
             <button type="button" className={styles.secondary} onClick={() => review(manual)}>
               Review response
             </button>
@@ -539,7 +535,10 @@ function DraftTools({ onApply }: { onApply: (draft: ReviewedDraft) => void }) {
                 setManual("");
                 setFeedback("Applied to the editor. Review your changes before saving.");
               }}>Apply to editor</button>
-              <button type="button" className={styles.secondary} onClick={() => setSuggestion(null)}>Discard</button>
+              <button type="button" className={styles.secondary} onClick={() => {
+                setSuggestion(null);
+                setFeedback("");
+              }}>Discard</button>
             </div>
           </section>
         )}
