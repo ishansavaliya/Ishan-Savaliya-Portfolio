@@ -17,6 +17,24 @@ const draft = {
 };
 const json = JSON.stringify(draft, null, 2);
 
+test("recovers escaped links and bold list items copied with HTML indentation", () => {
+  const pasted = json
+    .replace(draft.body, String.raw`- \*\*Read:\*\* [one]\(https\://www\.one.example/)\n\n1\. Start`)
+    .replaceAll("\n", "\\\n&#x20; ");
+  assert.deepEqual(importer.reviewDraft(pasted).draft, {
+    ...draft, body: "- **Read:** [one](https://www.one.example/)\n\n1. Start",
+  });
+});
+
+test("keeps longer cover prompts intact for manual review only", () => {
+  for (const length of [1086, 2000]) {
+    const expected = { ...draft, coverBrief: "x".repeat(length) };
+    const pasted = JSON.stringify(expected);
+    assert.deepEqual(importer.reviewDraft(pasted).draft, expected);
+    assert.equal(importer.parseDraft(pasted), null);
+  }
+});
+
 test("recovers rich-text indentation, duplicated links and the missing body terminator together", () => {
   const pasted = json.replace(/^ /gm, "&#x20; ")
     .replace("](https://one.example/)", "]\\([https://one.example/](https://one.example/))")
@@ -73,9 +91,36 @@ test("keeps escaped characters and code intact when repairing other fields", () 
   assert.deepEqual(importer.reviewDraft(pasted).draft, expected);
 });
 
+const steps = {
+  ...draft,
+  body: '## Steps\n\n1. Save "raw" input.\n2. Read `C:\\tmp` and keep the literal `\\n`.',
+};
+const article = JSON.stringify(steps, null, 2);
+for (const [name, input] of [
+  ["escaped response without its outer quotes", JSON.stringify(article).slice(1, -1)],
+  ["escaped response split across real lines", JSON.stringify(article).slice(1, -1).replaceAll("\\n  ", "\n  ")],
+  ["literal line breaks between fields", article.replaceAll("\n", "\\n\\t")],
+  ["Markdown line continuations", article.replaceAll("\n", "\\\r\n")],
+  ["invisible copy marks", article.replaceAll("{", "{\u200e\u2060").replaceAll('":', '":\u200f')],
+  ["unquoted property names", article.replace(/"(\w+)":/g, "$1:")],
+]) {
+  test("preserves numbered Markdown when importing " + name, () => {
+    const result = importer.reviewDraft(input);
+    assert.deepEqual(result.draft, steps);
+    assert.ok(result.warning);
+    assert.equal(importer.parseDraft(input), null);
+  });
+}
+
+test("rejects invalid opening text with guidance about the first key", () => {
+  const result = importer.reviewDraft("{!bad opening," + json.slice(1));
+  assert.ok(!result.draft);
+  assert.match(result.error, /first (key|field)|property name/i);
+});
+
 test("reports all invalid fields without truncating or applying a partial draft", () => {
   const result = importer.reviewDraft(JSON.stringify({
-    ...draft, excerpt: "", slug: "a/b", tags: ["AI", "AI"], readingTime: 121, coverBrief: "x".repeat(1001),
+    ...draft, excerpt: "", slug: "a/b", tags: ["AI", "AI"], readingTime: 121, coverBrief: "x".repeat(2001),
   }));
   assert.ok(!result.draft);
   for (const field of ["excerpt", "slug", "tags", "readingTime", "coverBrief"]) {

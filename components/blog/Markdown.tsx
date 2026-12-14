@@ -194,8 +194,8 @@ function Block({ block, index }: { block: Block; index: number }) {
         <ol className="space-y-1.5 pl-1">
           {block.items.map((it, i) => (
             <li key={i} className="flex gap-2 text-[16px] text-os-fg/85">
-              <span className="font-semibold text-accent">{i + 1}.</span>
-              <span>{inline(it)}</span>
+              <span className="shrink-0 whitespace-nowrap font-semibold text-accent">{i + 1}.</span>
+              <span className="min-w-0">{inline(it)}</span>
             </li>
           ))}
         </ol>

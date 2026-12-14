@@ -27,7 +27,7 @@ export const TREND_PROMPT = [
   "Act as a technology journalist writing for working software developers. Choose the topic yourself. Use live web search and current release feeds to identify one important, verifiable AI or software technology trend as of today.",
   "Compare at least three recent developments. Prefer a release, benchmark or change from the last 72 hours. Expand to seven days if necessary. Pick one story for its practical impact and evidence of interest. Check the actual event date separately from the article dates. Do not call it the most popular without measured evidence.",
   "Read the primary source and at least one independent reputable source. If live search is unavailable or you cannot verify a recent event, stop and ask for source links. Do not fill gaps from memory or invent links, quotes, performance figures, personal experience or tests.",
-  "Return only ONE valid JSON object. No surrounding commentary or code fences. Escape Markdown line breaks as JSON newline escapes. Use the keys in this order.",
+  "Return ONE valid JSON object inside a single json code block with no surrounding commentary. Use JSON newline escapes for Markdown line breaks. Keep Markdown punctuation and URLs inside strings unescaped. Use the keys in this order.",
   "1. research (object) with trendName (specific product or trend), trendDetails (event date, what changed, evidence of momentum and why it matters in 2–3 sentences), keywords (array with one primary SEO keyword followed by 3–5 related search phrases), imageAlt (concise descriptive alt text for the proposed image).",
   "2. title (string) serves as the SEO headline. Aim for 50–65 characters, maximum 160. Name the change, use the primary keyword naturally and avoid hype.",
   "3. slug (string) short lowercase ASCII words separated by single hyphens, no leading slash or date padding.",
@@ -66,7 +66,7 @@ function parseResearch(value: unknown): Research | undefined {
 
 type DraftReview = { draft: ReviewedDraft; warning?: string } | { error: string };
 
-function validateDraft(value: unknown): DraftReview {
+function validateDraft(value: unknown, coverLimit = 1000): DraftReview {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { error: "Paste one JSON object containing your article." };
   }
@@ -74,7 +74,7 @@ function validateDraft(value: unknown): DraftReview {
   const errors: string[] = [];
   const valid = (item: unknown, max: number) =>
     typeof item === "string" && !!item.trim() && item.length <= max;
-  for (const [key, max] of Object.entries({ title: 160, excerpt: 300, body: 40000, coverBrief: 1000 })) {
+  for (const [key, max] of Object.entries({ title: 160, excerpt: 300, body: 40000, coverBrief: coverLimit })) {
     if (!valid((value as Record<string, unknown>)[key], max)) {
       errors.push(`Provide ${key} as nonempty text up to ${max.toLocaleString("en-US")} characters.`);
     }
@@ -116,8 +116,8 @@ function repairPaste(source: string): { output: string; closedBody: boolean } | 
   if (/&(?:quot|#34|#x22);(?:research|title|body|slug|excerpt)&/i.test(source)) {
     source = source.replace(/&(?:quot|#34|#x22);/gi, '"');
   }
-  source = source.replace(/\r\n?/g, "\n");
-  const gap = /[^\S\n]+|\u200b|&(?:nbsp|#(?:32|160|x20|xa0));/iy;
+  source = source.replace(/\r\n?/g, "\n").replace(/\\\n/g, "\n");
+  const gap = /[^\S\n]+|[\u200b-\u200f\u2060]|\\[nrt]|&(?:nbsp|#(?:32|160|x20|xa0));/iy;
   function skipSpace(index: number, sameLine = false) {
     while (index < source.length) {
       gap.lastIndex = index;
@@ -128,6 +128,17 @@ function repairPaste(source: string): { output: string; closedBody: boolean } | 
     return index;
   }
 
+  // Some copy buttons omit the outer quotes of a JSON-encoded string.
+  // Decode exactly one layer, only when the first property itself is escaped.
+  if (source.startsWith('\\"', skipSpace(1))) {
+    try {
+      source = JSON.parse('"' + source.replace(/\n/g, "\\n").replace(/\t/g, "\\t") + '"');
+    } catch {
+      return { error: 'The response mixes escaped and plain quotes. Copy the raw JSON starting with {"title" or {"research".' };
+    }
+  }
+  const firstKey = skipSpace(1);
+  const bareKey = /[A-Za-z_]\w*(?=\s*:)/y;
   let output = "";
   let quote = "";
   let body = false;
@@ -137,7 +148,8 @@ function repairPaste(source: string): { output: string; closedBody: boolean } | 
     if (quote) {
       if (char === "\\" && i + 1 < source.length) {
         const next = source[++i];
-        output += "()[]'".includes(next) ? next : char + next;
+        // Rich-text copies escape Markdown punctuation even inside JSON strings.
+        output += "()[]':.*_#!+-|~`>".includes(next) ? next : char + next;
       } else if (char === quote && body && !/^[,} "'“]/.test(source.slice(skipSpace(i + 1)))) {
         // Quotes in prose and inline code can arrive without JSON escaping.
         output += char === '"' ? '\\"' : char;
@@ -157,15 +169,21 @@ function repairPaste(source: string): { output: string; closedBody: boolean } | 
       continue;
     }
     const next = skipSpace(i);
+    bareKey.lastIndex = i;
     if (next !== i) {
       output += source.slice(i, next).includes("\n") ? "\n" : " ";
       i = next - 1;
+    } else if (/[{,]$/.test(output.slice(-2).trimEnd()) && bareKey.test(source)) {
+      output += JSON.stringify(source.slice(i, bareKey.lastIndex));
+      i = bareKey.lastIndex - 1;
     } else if (char === '"' || char === "“" || char === "'") {
       const prefix = output.slice(-12).trimEnd();
       if (/["}\]\d]$/.test(prefix) && /^["“']\w+["”']\s*:/.test(source.slice(i))) output += ",";
       body = /"body"\s*:$/.test(prefix);
       quote = char === "“" ? "”" : char;
       output += '"';
+    } else if (i === firstKey && char !== "}") {
+      return { error: 'Check the first field after the opening brace. Use a quoted key such as "title" followed by a colon.' };
     } else if (char === ":" && source[skipSpace(i + 1)] === ":") {
       const line = source.slice(0, i).split("\n").length;
       return { error: "Remove the extra colon on line " + line + " of the JSON object." };
@@ -227,7 +245,8 @@ export function reviewDraft(text: string): DraftReview {
       warning = "Normalized the draft fields. Check the slug, tags and reading time before applying.";
     }
   }
-  const result = validateDraft(value);
+  // The manual cover prompt is a session-only note. Keep it intact for review.
+  const result = validateDraft(value, 2000);
   if ("draft" in result && warning) result.warning = warning;
   return result;
 }
