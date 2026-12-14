@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPostBySlug, staticSlugs, getCommentsBySlug } from "@/lib/content/blog";
+import { getAllPosts, getPostBySlug, staticSlugs, getCommentsBySlug } from "@/lib/content/blog";
+import { recommendArticles } from "@/lib/content/recommendations";
 import { ArticleOutline } from "@/components/blog/ArticleOutline";
 import { BlogCover } from "@/components/blog/BlogCover";
+import { BlogList } from "@/components/blog/BlogList";
 import { ArticlePlayer } from "@/components/blog/ArticlePlayer";
 import { Markdown, articleOutline } from "@/components/blog/Markdown";
 import { BlogEngagement } from "@/components/blog/BlogEngagement";
@@ -54,11 +56,13 @@ export default async function BlogPostPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [post, comments] = await Promise.all([
+  const [post, comments, recent] = await Promise.all([
     getPostBySlug(slug),
     getCommentsBySlug(slug).catch(() => []),
+    getAllPosts(50).catch(() => []),
   ]);
   if (!post) notFound();
+  const recommendations = recommendArticles(post, recent);
   const sections = articleOutline(post.body);
   const author = postAuthor(post);
 
@@ -131,6 +135,17 @@ export default async function BlogPostPage({
           />
         </div>
       </div>
+      {recommendations.length > 0 && (
+        <section className="mt-14" aria-labelledby="recommended-articles">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="recommended-articles" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Recommended articles
+            </h2>
+            <Link href="/blog" className={styles.back}>All articles →</Link>
+          </div>
+          <BlogList posts={recommendations} compact />
+        </section>
+      )}
     </article>
   );
 }
